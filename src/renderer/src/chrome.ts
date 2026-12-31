@@ -54,6 +54,8 @@ export function renderTabs(tabList: HTMLElement, snapshot: BrowserSnapshot): voi
     button.dataset.tabId = tab.id
     button.setAttribute('role', 'tab')
     button.setAttribute('aria-selected', tab.id === snapshot.activeTabId ? 'true' : 'false')
+    button.dataset.ask = 'tab'
+    button.dataset.askLabel = tab.title
 
     const title = document.createElement('span')
     title.className = 'tab-title'

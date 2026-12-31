@@ -7,7 +7,7 @@ import type { BrowserSession } from './session'
 
 const sessions = new Map<number, BrowserSession>()
 
-function sessionFor(sender: WebContents): BrowserSession {
+export function sessionFor(sender: WebContents): BrowserSession {
   const session = sessions.get(sender.id)
   if (!session) {
     throw new Error('No browser session is attached to this window.')

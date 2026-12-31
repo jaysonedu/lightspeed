@@ -1,6 +1,10 @@
 import { app, ipcMain, type BrowserWindow } from 'electron'
 import type { AssistantSettingsUpdate } from '../../shared/assistant'
+import type { ContextRequest, SendAssistantPayload } from '../../shared/context'
 import { IPC_CHANNELS } from '../../shared/ipc'
+import { sessionFor } from '../browser/register-ipc'
+import { collectAssistantContext } from '../context/collect'
+import { sanitizeChromeControl } from '../context/sanitize'
 import { ChatSession } from './chat-session'
 import { loadConfig, saveConfig } from './config'
 import { createProvider } from './registry'
@@ -14,11 +18,34 @@ function requireSession(): ChatSession {
   return session
 }
 
-function readPrompt(value: unknown): string {
-  if (typeof value !== 'string') {
+function readSendPayload(value: unknown): SendAssistantPayload {
+  if (typeof value === 'string') {
+    return { prompt: value }
+  }
+  if (!value || typeof value !== 'object') {
     throw new Error('The assistant message must be a string.')
   }
-  return value
+  const payload = value as Record<string, unknown>
+  if (typeof payload.prompt !== 'string') {
+    throw new Error('The assistant message must be a string.')
+  }
+  return {
+    prompt: payload.prompt,
+    attachContext: payload.attachContext === true,
+    includePage: payload.includePage !== false,
+    chrome: sanitizeChromeControl(payload.chrome)
+  }
+}
+
+function readContextRequest(value: unknown): ContextRequest {
+  if (!value || typeof value !== 'object') {
+    throw new Error('The context request is invalid.')
+  }
+  const request = value as Record<string, unknown>
+  return {
+    includePage: request.includePage !== false,
+    chrome: sanitizeChromeControl(request.chrome)
+  }
 }
 
 function readSettings(value: unknown): AssistantSettingsUpdate {
@@ -51,8 +78,20 @@ export function registerAssistantIpc(getWindows: () => BrowserWindow[]): void {
     return requireSession().updateSettings(readSettings(update))
   })
 
-  ipcMain.handle(IPC_CHANNELS.sendAssistantMessage, async (_event, prompt: unknown) => {
-    return requireSession().send(readPrompt(prompt))
+  ipcMain.handle(IPC_CHANNELS.sendAssistantMessage, async (event, payload: unknown) => {
+    const message = readSendPayload(payload)
+    const context = message.attachContext
+      ? await collectAssistantContext(sessionFor(event.sender).manager, {
+          includePage: message.includePage !== false,
+          chrome: message.chrome
+        })
+      : null
+    return requireSession().send(message.prompt, context)
+  })
+
+  ipcMain.handle(IPC_CHANNELS.previewAssistantContext, async (event, request: unknown) => {
+    const manager = sessionFor(event.sender).manager
+    return collectAssistantContext(manager, readContextRequest(request))
   })
 
   ipcMain.handle(IPC_CHANNELS.cancelAssistant, () => requireSession().cancel())

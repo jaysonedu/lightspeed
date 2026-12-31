@@ -11,6 +11,8 @@ import {
   updateConfig,
   type AssistantConfig
 } from './config'
+import type { AssistantContext } from '../../shared/context'
+import { formatContextForPrompt } from '../context/extract'
 import type { ChatProvider } from './provider'
 import { isAbortError } from './sse'
 
@@ -79,7 +81,7 @@ export class ChatSession {
     return this.refreshModels()
   }
 
-  async send(text: string): Promise<AssistantSnapshot> {
+  async send(text: string, context?: AssistantContext | null): Promise<AssistantSnapshot> {
     const prompt = text.trim()
     if (!prompt) {
       throw new Error('Enter a message before sending.')
@@ -90,7 +92,8 @@ export class ChatSession {
 
     assertProviderReady(this.config)
 
-    const userMessage: ChatMessage = { id: randomUUID(), role: 'user', content: prompt }
+    const content = context?.preview ? `${formatContextForPrompt(context)}\n\nQuestion:\n${prompt}` : prompt
+    const userMessage: ChatMessage = { id: randomUUID(), role: 'user', content }
     const assistantMessage: ChatMessage = { id: randomUUID(), role: 'assistant', content: '' }
     this.messages.push(userMessage, assistantMessage)
     this.status = 'streaming'

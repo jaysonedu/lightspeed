@@ -1,6 +1,7 @@
 import { WebContentsView, type BrowserWindow } from 'electron'
 import { SECURE_WEB_PREFERENCES, assertSecureWebPreferences } from '../../shared/security'
 import type { ViewportBounds } from '../../shared/browser'
+import { PAGE_CONTEXT_SCRIPT } from '../context/page-script'
 import type { TabHandle, TabHost, TabHostEvents } from './tab-host'
 
 const PAGE_PREFERENCES = {
@@ -78,6 +79,12 @@ export class ElectronTabHost implements TabHost {
       canGoForward: () => contents.navigationHistory.canGoForward(),
       getURL: () => contents.getURL(),
       getTitle: () => contents.getTitle(),
+      readPage: async () => {
+        if (contents.isDestroyed()) {
+          throw new Error('The page is no longer available.')
+        }
+        return contents.executeJavaScript(PAGE_CONTEXT_SCRIPT, true)
+      },
       setVisible: (visible) => {
         if (visible) {
           if (!this.window.contentView.children.includes(view)) {

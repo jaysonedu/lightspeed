@@ -1,6 +1,6 @@
 # Architecture
 
-Lightspeed is a desktop browser shell that hosts page content, an assistant panel, and a later website bridge to a coding IDE. The current tree implements the shell, tabs, navigation, isolated page rendering, and a working assistant chat.
+Lightspeed is a desktop browser shell that hosts page content, an assistant panel, and a later website bridge to a coding IDE. The current tree implements the shell, tabs, navigation, isolated page rendering, a working assistant chat, and explicit page or chrome context for that assistant.
 
 ## Current shell
 
@@ -20,13 +20,13 @@ The assistant rail is a chat panel. `ChatSession` owns the conversation, streami
 
 The default provider is a local OpenAI-compatible endpoint, which is enough to use the app with an open-source model such as Ollama. A hosted provider can be selected after an API key is saved in the user profile or supplied through the environment. Public assistant state never includes the key. Unit tests use a fake provider and a fake `fetch`, so they do not touch the network.
 
-The assistant does not yet read page or chrome context. Each request is the conversation so far.
+## Page and chrome context
+
+Context is collected only after an explicit action: Ask about page, or Ask the assistant about this on a chrome control. The main process reads the active tab through the tab host, redacts password fields and secret-looking values, applies size limits, and returns a preview. The chrome shows that preview before the next message is sent. On send, the main process collects the same context again so the renderer cannot inject an unredacted payload.
+
+A failed or cross-origin page read becomes an error in the preview. An empty page is reported as having no visible text. The coding IDE connection is not part of this change.
 
 ## Later pieces
-
-### Page and UI context
-
-When the user asks a question, the assistant will receive selected page context and relevant chrome state: the active tab URL, title, a text snapshot or selection, and which panel has focus. Context collection will be explicit and scoped to the current session.
 
 ### Coding IDE connection
 

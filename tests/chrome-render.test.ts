@@ -41,6 +41,8 @@ describe('chrome rendering', () => {
     expect(tabs).toHaveLength(2)
     expect(tabs[1]?.classList.contains('active')).toBe(true)
     expect(tabs[1]?.textContent).toContain('Loading Example')
+    expect((tabs[1] as HTMLElement).dataset.ask).toBe('tab')
+    expect((tabs[1] as HTMLElement).dataset.askLabel).toBe('Example')
   })
 
   it('updates navigation buttons and hides the home URL', () => {

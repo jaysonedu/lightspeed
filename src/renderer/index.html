@@ -17,14 +17,14 @@
           <span class="brand-name">Lightspeed</span>
         </div>
         <div id="tab-list" class="tab-list" role="tablist" aria-label="Browser tabs"></div>
-        <button id="new-tab" class="icon-button" type="button" title="New tab" aria-label="New tab">+</button>
+        <button id="new-tab" class="icon-button" type="button" title="New tab" aria-label="New tab" data-ask="new-tab" data-ask-label="New tab">+</button>
       </div>
 
       <header class="toolbar" data-region="toolbar">
         <div class="nav-buttons">
-          <button id="go-back" class="icon-button" type="button" title="Back" aria-label="Back">←</button>
-          <button id="go-forward" class="icon-button" type="button" title="Forward" aria-label="Forward">→</button>
-          <button id="reload" class="icon-button" type="button" title="Reload" aria-label="Reload">↻</button>
+          <button id="go-back" class="icon-button" type="button" title="Back" aria-label="Back" data-ask="back" data-ask-label="Back">←</button>
+          <button id="go-forward" class="icon-button" type="button" title="Forward" aria-label="Forward" data-ask="forward" data-ask-label="Forward">→</button>
+          <button id="reload" class="icon-button" type="button" title="Reload" aria-label="Reload" data-ask="reload" data-ask-label="Reload">↻</button>
         </div>
         <form id="address-form" class="address-form" data-region="address-bar">
           <label class="sr-only" for="address-input">Address</label>
@@ -35,8 +35,11 @@
             spellcheck="false"
             autocomplete="off"
             placeholder="Search or enter address"
+            data-ask="address"
+            data-ask-label="Address bar"
           />
         </form>
+        <button id="ask-page" class="text-button" type="button" title="Ask the assistant about this page">Ask about page</button>
       </header>
 
       <div class="workspace">
@@ -73,13 +76,24 @@
             </label>
             <label>
               Hosted API key
-              <input id="assistant-hosted-key" type="password" autocomplete="off" placeholder="Stored only on this computer" />
+              <input id="assistant-hosted-key" type="password" autocomplete="off" placeholder="Stored only on this computer" data-ask="hosted-key" data-ask-label="Hosted API key" />
             </label>
             <div class="assistant-settings-actions">
               <button id="assistant-save-settings" class="text-button" type="submit">Save</button>
               <button id="assistant-clear-key" class="text-button" type="button">Clear key</button>
             </div>
           </form>
+
+          <section id="assistant-context" class="assistant-context" hidden>
+            <header class="assistant-context-header">
+              <div>
+                <h3>Context to send</h3>
+                <p>Review this redacted snapshot before it is sent with your next message.</p>
+              </div>
+              <button id="assistant-context-cancel" class="text-button" type="button">Cancel</button>
+            </header>
+            <pre id="assistant-context-preview" class="assistant-context-preview"></pre>
+          </section>
 
           <div id="assistant-messages" class="assistant-messages" aria-live="polite"></div>
 
@@ -99,6 +113,9 @@
         <span id="status-page">New Tab</span>
         <span id="status-version">0.1.0</span>
       </footer>
+    </div>
+    <div id="ask-menu" class="ask-menu" hidden role="menu">
+      <button id="ask-menu-action" type="button" role="menuitem">Ask the assistant about this</button>
     </div>
     <script type="module" src="./src/main.ts"></script>
   </body>

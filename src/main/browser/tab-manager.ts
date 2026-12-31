@@ -180,6 +180,14 @@ export class TabManager {
     return displayUrl(this.tabs.get(tabId)?.snapshot.url ?? '')
   }
 
+  getActiveTab(): { handle: TabHandle; snapshot: TabSnapshot } | null {
+    if (!this.activeTabId) {
+      return null
+    }
+    const tab = this.tabs.get(this.activeTabId)
+    return tab ? { handle: tab.handle, snapshot: { ...tab.snapshot } } : null
+  }
+
   destroy(): void {
     for (const tab of this.tabs.values()) {
       tab.handle.destroy()

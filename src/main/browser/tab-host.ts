@@ -18,6 +18,7 @@ export type TabHandle = {
   canGoForward: () => boolean
   getURL: () => string
   getTitle: () => string
+  readPage: () => Promise<unknown>
   setVisible: (visible: boolean) => void
   setBounds: (bounds: ViewportBounds) => void
   destroy: () => void
