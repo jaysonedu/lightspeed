@@ -14,7 +14,8 @@ export const IPC_CHANNELS = {
   updateAssistantSettings: 'assistant:update-settings',
   sendAssistantMessage: 'assistant:send',
   cancelAssistant: 'assistant:cancel',
-  assistantEvent: 'assistant:event'
+  assistantEvent: 'assistant:event',
+  previewAssistantContext: 'assistant:preview-context'
 } as const
 
 export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS]

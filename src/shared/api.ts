@@ -5,6 +5,7 @@ import type {
   AssistantSnapshot
 } from './assistant'
 import type { BrowserResult, BrowserSnapshot, ViewportBounds } from './browser'
+import type { AssistantContext, ContextRequest, SendAssistantPayload } from './context'
 
 export type LightspeedApi = {
   getAppInfo: () => Promise<AppInfo>
@@ -20,7 +21,8 @@ export type LightspeedApi = {
   onBrowserState: (listener: (snapshot: BrowserSnapshot) => void) => () => void
   getAssistantState: () => Promise<AssistantSnapshot>
   updateAssistantSettings: (update: AssistantSettingsUpdate) => Promise<AssistantSnapshot>
-  sendAssistantMessage: (prompt: string) => Promise<AssistantSnapshot>
+  sendAssistantMessage: (payload: string | SendAssistantPayload) => Promise<AssistantSnapshot>
   cancelAssistant: () => Promise<AssistantSnapshot>
+  previewAssistantContext: (request: ContextRequest) => Promise<AssistantContext>
   onAssistantEvent: (listener: (event: AssistantEvent) => void) => () => void
 }
