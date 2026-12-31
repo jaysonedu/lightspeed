@@ -28,4 +28,12 @@ describe('ipc channels', () => {
     expect(IPC_CHANNELS.assistantEvent).toBe('assistant:event')
     expect(IPC_CHANNELS.previewAssistantContext).toBe('assistant:preview-context')
   })
+
+  it('exposes IDE bridge channels', () => {
+    expect(IPC_CHANNELS.getIdeState).toBe('ide:get-state')
+    expect(IPC_CHANNELS.connectIde).toBe('ide:connect')
+    expect(IPC_CHANNELS.disconnectIde).toBe('ide:disconnect')
+    expect(IPC_CHANNELS.sendIdeContext).toBe('ide:send-context')
+    expect(IPC_CHANNELS.ideState).toBe('ide:state')
+  })
 })

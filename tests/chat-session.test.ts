@@ -99,5 +99,12 @@ describe('assistant chat session', () => {
     expect(prompt).toContain('What is on this page?')
     expect(snapshot.messages[0]?.content).toContain('Hello from the page')
   })
+
+  it('returns the last assistant reply for the IDE bridge', async () => {
+    const { session } = createSession()
+    expect(session.getLastAssistantReply()).toBe('')
+    await session.send('Hello')
+    expect(session.getLastAssistantReply()).toBe('Hello')
+  })
 })
 
