@@ -1,18 +1,20 @@
 # Architecture
 
-Lightspeed is a desktop browser shell that will later host page content, an assistant panel, and a website bridge to a coding IDE. The current tree implements only the shell, the chrome layout, and the project tooling.
+Lightspeed is a desktop browser shell that hosts page content, an assistant panel, and a later website bridge to a coding IDE. The current tree implements the shell, tabs, navigation, and isolated page rendering. The assistant rail is still a placeholder.
 
 ## Current shell
 
-The main process creates a single `BrowserWindow` with a locked-down renderer: context isolation, sandboxing, no Node integration, and a CommonJS preload script that exposes a small `window.lightspeed` API. Sandboxed Electron preloads cannot use ESM, so the preload build stays on CommonJS even though the rest of the app is TypeScript modules. The renderer draws the chrome: a toolbar, a page surface, an assistant rail, and a status bar.
+The main process creates a single `BrowserWindow` with a locked-down chrome renderer: context isolation, sandboxing, no Node integration, and a CommonJS preload script. Sandboxed Electron preloads cannot use ESM, so the preload build stays on CommonJS even though the rest of the app is TypeScript modules.
 
-Those regions are placeholders. They mark where later features will attach. They do not yet load arbitrary websites, switch tabs, or talk to a model.
+The chrome draws the tab strip, navigation toolbar, address bar, page surface, assistant rail, and status bar. The page surface is an empty region. The main process overlays a `WebContentsView` on that region so pages render outside the chrome document.
+
+## Tabs and navigation
+
+Each tab owns a `WebContentsView` with the same security defaults as the chrome. Only the active view is attached to the window. Tab lifecycle, history, and load state live in `TabManager`, which talks to a host interface so the same rules can be tested without launching Electron.
+
+The address bar accepts a full URL, a bare hostname, localhost, or a search query. Dangerous schemes such as `javascript:`, `file:`, and `data:` are rejected. An empty tab loads `lightspeed://newtab`. Back, forward, and reload operate on the active tab. Closing the last tab opens a fresh home tab.
 
 ## Later pieces
-
-### Tabs and navigation
-
-The page surface will host one or more browser tabs. Navigation will cover the usual address bar, back, forward, reload, and tab lifecycle. Each tab will be a separate web contents instance so page scripts stay out of the chrome.
 
 ### Assistant
 
