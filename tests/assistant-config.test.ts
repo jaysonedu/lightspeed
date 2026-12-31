@@ -60,4 +60,28 @@ describe('assistant configuration', () => {
     expect(loaded.model).toBe('mistral')
     expect(readFileSync(join(directory, 'assistant.json'), 'utf8')).toContain('mistral')
   })
+
+  it('falls back to defaults when the stored file is unreadable', () => {
+    const directory = mkdtempSync(join(tmpdir(), 'lightspeed-assistant-'))
+    expect(loadConfig(directory, {}).provider).toBe('local')
+  })
+
+  it('ignores an invalid stored provider and clears a hosted key', () => {
+    const directory = mkdtempSync(join(tmpdir(), 'lightspeed-assistant-'))
+    saveConfig(
+      directory,
+      updateConfig(defaultConfig(), {
+        provider: 'hosted',
+        hostedApiKey: 'secret-value'
+      })
+    )
+    const cleared = updateConfig(loadConfig(directory, {}), { clearHostedKey: true, provider: 'local' })
+    expect(cleared.hostedApiKey).toBe('')
+    expect(cleared.hostedConfigured).toBe(false)
+  })
+
+  it('refuses a local send when the endpoint or model is missing', () => {
+    expect(() => assertProviderReady({ ...defaultConfig(), model: '  ' })).toThrow(/model/)
+    expect(() => assertProviderReady({ ...defaultConfig(), localBaseUrl: '' })).toThrow(/endpoint/)
+  })
 })
