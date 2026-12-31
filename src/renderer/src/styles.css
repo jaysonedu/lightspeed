@@ -1,0 +1,130 @@
+:root {
+  color-scheme: dark;
+  --bg: #0f1419;
+  --surface: #171d25;
+  --surface-raised: #1e2630;
+  --border: #2a3441;
+  --text: #e8eef5;
+  --muted: #93a0b0;
+  --accent: #4da3ff;
+  --rail-width: 320px;
+  font-family: "Segoe UI", "Helvetica Neue", sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.shell {
+  display: grid;
+  grid-template-rows: 52px 1fr 28px;
+  height: 100%;
+}
+
+.toolbar,
+.status-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  background: var(--surface);
+  border-color: var(--border);
+}
+
+.toolbar {
+  border-bottom: 1px solid var(--border);
+}
+
+.status-bar {
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand h1,
+.assistant-rail h2,
+.empty-state h2 {
+  margin: 0;
+  font-weight: 600;
+}
+
+.brand h1 {
+  font-size: 15px;
+  letter-spacing: 0.02em;
+}
+
+.brand-mark {
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--accent);
+  box-shadow: 0 0 0 4px rgba(77, 163, 255, 0.16);
+}
+
+.toolbar-note,
+.assistant-rail p,
+.empty-state p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.toolbar-note {
+  font-size: 12px;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: 1fr var(--rail-width);
+  min-height: 0;
+}
+
+.page-surface,
+.assistant-rail {
+  min-height: 0;
+}
+
+.page-surface {
+  display: grid;
+  place-items: center;
+  padding: 32px;
+  background:
+    radial-gradient(circle at top, rgba(77, 163, 255, 0.08), transparent 42%),
+    var(--bg);
+}
+
+.empty-state {
+  max-width: 420px;
+  text-align: center;
+}
+
+.empty-state h2,
+.assistant-rail h2 {
+  font-size: 18px;
+  margin-bottom: 8px;
+}
+
+.assistant-rail {
+  padding: 20px;
+  background: var(--surface-raised);
+  border-left: 1px solid var(--border);
+}
+
+.assistant-rail p,
+.empty-state p {
+  line-height: 1.5;
+  font-size: 14px;
+}

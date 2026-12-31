@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Lightspeed</title>
+  </head>
+  <body>
+    <div class="shell">
+      <header class="toolbar" data-region="toolbar">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <h1>Lightspeed</h1>
+        </div>
+        <p class="toolbar-note">Browser shell</p>
+      </header>
+
+      <div class="workspace">
+        <main class="page-surface" data-region="page-surface" aria-label="Page surface">
+          <section class="empty-state">
+            <h2>Page surface</h2>
+            <p>Web content will render here. Tabs and navigation land in a later change.</p>
+          </section>
+        </main>
+
+        <aside class="assistant-rail" data-region="assistant-rail" aria-label="Assistant panel">
+          <h2>Assistant</h2>
+          <p>The assistant panel will sit beside the page and read the current browser context.</p>
+        </aside>
+      </div>
+
+      <footer class="status-bar" data-region="status-bar">
+        <span id="status-app">Lightspeed</span>
+        <span id="status-version">0.1.0</span>
+      </footer>
+    </div>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>
