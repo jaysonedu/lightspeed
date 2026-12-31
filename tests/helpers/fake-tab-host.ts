@@ -10,6 +10,8 @@ type FakeTab = {
   bounds: ViewportBounds
   destroyed: boolean
   failNextLoad: string | null
+  page: unknown
+  pageError: string | null
   events: TabHostEvents
 }
 
@@ -26,6 +28,14 @@ export class FakeTabHost implements TabHost {
       bounds: { x: 0, y: 0, width: 0, height: 0 },
       destroyed: false,
       failNextLoad: null,
+      page: {
+        url: '',
+        title: '',
+        selectedText: '',
+        visibleText: '',
+        fields: []
+      },
+      pageError: null,
       events
     }
     this.tabs.set(id, tab)
@@ -54,6 +64,13 @@ export class FakeTabHost implements TabHost {
         tab.history.push(url)
         tab.index = tab.history.length - 1
         tab.title = url
+        tab.page = {
+          url,
+          title: url,
+          selectedText: '',
+          visibleText: url === 'lightspeed://newtab' ? '' : `Visible text for ${url}`,
+          fields: []
+        }
         events.onUrl(url)
         events.onTitle(tab.title)
         events.onLoading(false)
@@ -88,6 +105,15 @@ export class FakeTabHost implements TabHost {
       canGoForward: () => tab.index >= 0 && tab.index < tab.history.length - 1,
       getURL: () => tab.history[tab.index] ?? '',
       getTitle: () => tab.title,
+      readPage: async () => {
+        if (tab.destroyed) {
+          throw new Error('The page is no longer available.')
+        }
+        if (tab.pageError) {
+          throw new Error(tab.pageError)
+        }
+        return tab.page
+      },
       setVisible: (visible) => {
         tab.visible = visible
       },
@@ -107,5 +133,21 @@ export class FakeTabHost implements TabHost {
       throw new Error(`Unknown fake tab ${id}`)
     }
     tab.failNextLoad = error
+  }
+
+  setPage(id: string, page: unknown): void {
+    const tab = this.tabs.get(id)
+    if (!tab) {
+      throw new Error(`Unknown fake tab ${id}`)
+    }
+    tab.page = page
+  }
+
+  failPageRead(id: string, error: string): void {
+    const tab = this.tabs.get(id)
+    if (!tab) {
+      throw new Error(`Unknown fake tab ${id}`)
+    }
+    tab.pageError = error
   }
 }
