@@ -1,21 +1,51 @@
-import { app, BrowserWindow, ipcMain } from 'electron'
+import { app, BrowserWindow, ipcMain, protocol } from 'electron'
 import { APP_ID, getAppInfo } from '../shared/app-info'
 import { IPC_CHANNELS } from '../shared/ipc'
 import { createMainWindow } from './create-window'
+import { attachBrowserSession, registerBrowserIpc } from './browser/register-ipc'
+import { createBrowserSession } from './browser/session'
+import { newTabResponse } from './new-tab-page'
+
+protocol.registerSchemesAsPrivileged([
+  {
+    scheme: 'lightspeed',
+    privileges: {
+      standard: true,
+      secure: true,
+      supportFetchAPI: true,
+      corsEnabled: true
+    }
+  }
+])
 
 app.setAppUserModelId(APP_ID)
 
 function registerIpc(): void {
   ipcMain.handle(IPC_CHANNELS.getAppInfo, () => getAppInfo())
+  registerBrowserIpc()
+}
+
+async function openWindow(): Promise<void> {
+  const window = createMainWindow()
+  const session = await createBrowserSession(window)
+  attachBrowserSession(session)
 }
 
 app.whenReady().then(() => {
+  protocol.handle('lightspeed', (request) => {
+    const url = new URL(request.url)
+    if (url.hostname === 'newtab') {
+      return newTabResponse()
+    }
+    return new Response('Not found', { status: 404 })
+  })
+
   registerIpc()
-  createMainWindow()
+  void openWindow()
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) {
-      createMainWindow()
+      void openWindow()
     }
   })
 })
