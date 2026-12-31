@@ -41,4 +41,13 @@ describe('browser chrome shell', () => {
   it('loads the renderer entry module', () => {
     expect(html).toContain('src="./src/main.ts"')
   })
+
+  it('ships page-context and IDE connection controls', () => {
+    expect(html).toContain('id="ask-page"')
+    expect(html).toContain('id="assistant-context-preview"')
+    expect(html).toContain('id="ide-connect"')
+    expect(html).toContain('id="ide-send"')
+    expect(html).toContain('data-ask="address"')
+    expect(html).toContain('id="ask-menu-action"')
+  })
 })

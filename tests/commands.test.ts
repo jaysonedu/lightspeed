@@ -25,6 +25,8 @@ describe('browser IPC commands', () => {
       input: 'example.com'
     })
     expect(() => readNavigateInput({ tabId: 'abc' })).toThrow(/address/)
+    expect(() => readNavigateInput(null)).toThrow(/tab id and address/)
+    expect(() => readNavigateInput({ tabId: '', input: 'example.com' })).toThrow(/tab id/)
   })
 
   it('rejects a malformed viewport', () => {

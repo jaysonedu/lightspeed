@@ -74,7 +74,16 @@ export function loadConfig(directory: string, env: EnvLike = process.env): Assis
     const parsed = JSON.parse(raw) as Partial<AssistantConfig>
     stored = {
       ...stored,
-      ...parsed,
+      provider: readProvider(typeof parsed.provider === 'string' ? parsed.provider : undefined, stored.provider),
+      model: typeof parsed.model === 'string' && parsed.model.trim() ? parsed.model.trim() : stored.model,
+      localBaseUrl:
+        typeof parsed.localBaseUrl === 'string' && parsed.localBaseUrl.trim()
+          ? parsed.localBaseUrl.trim()
+          : stored.localBaseUrl,
+      hostedBaseUrl:
+        typeof parsed.hostedBaseUrl === 'string' && parsed.hostedBaseUrl.trim()
+          ? parsed.hostedBaseUrl.trim()
+          : stored.hostedBaseUrl,
       hostedApiKey: typeof parsed.hostedApiKey === 'string' ? parsed.hostedApiKey : '',
       hostedConfigured: false
     }

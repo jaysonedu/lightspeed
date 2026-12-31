@@ -22,26 +22,41 @@ export async function* parseSseStream(
       buffer = parts.pop() ?? ''
 
       for (const rawLine of parts) {
-        const line = rawLine.trim()
-        if (!line.startsWith('data:')) {
-          continue
+        const token = tokenFromSseLine(rawLine)
+        if (token === null) {
+          return
         }
-        const data = line.slice(5).trim()
-        if (!data || data === '[DONE]') {
-          if (data === '[DONE]') {
-            return
-          }
-          continue
-        }
-        const token = tokenFromPayload(data)
         if (token) {
           yield token
         }
       }
     }
+
+    buffer += decoder.decode()
+    if (buffer.trim()) {
+      const token = tokenFromSseLine(buffer)
+      if (token) {
+        yield token
+      }
+    }
   } finally {
     reader.releaseLock()
   }
+}
+
+function tokenFromSseLine(rawLine: string): string | null {
+  const line = rawLine.trim()
+  if (!line.startsWith('data:')) {
+    return ''
+  }
+  const data = line.slice(5).trim()
+  if (!data) {
+    return ''
+  }
+  if (data === '[DONE]') {
+    return null
+  }
+  return tokenFromPayload(data)
 }
 
 export function tokenFromPayload(data: string): string {

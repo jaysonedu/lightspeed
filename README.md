@@ -1,6 +1,6 @@
 # Lightspeed
 
-Lightspeed is a desktop browser with a built-in AI assistant. The current tree ships an Electron shell with tabs, navigation, real page rendering, a chat panel, explicit page or chrome context, and a local website bridge to a coding IDE. The assistant can use a local OpenAI-compatible model such as Ollama, or a hosted provider configured on the machine.
+Lightspeed is a desktop browser with a built-in AI assistant and a local website bridge to a coding IDE. The app ships an Electron shell with tabs, navigation, real page rendering, a chat panel, and explicit page or chrome context. The assistant can use a local OpenAI-compatible model such as Ollama, or a hosted provider configured on the machine.
 
 ## Stack
 
@@ -10,13 +10,13 @@ Lightspeed is a desktop browser with a built-in AI assistant. The current tree s
 - electron-vite for development and production builds
 - ESLint, Vitest, and GitHub Actions for lint, typecheck, and tests
 
-The chrome stays locked down: context isolation, sandboxing, and a narrow preload API. Each tab is a separate page view, so site scripts never share the chrome renderer. Model calls stay in the main process.
+The chrome stays locked down: context isolation, sandboxing, and a narrow preload API. Each tab is a separate page view, so site scripts never share the chrome renderer. Model calls and the IDE bridge stay in the main process.
 
 ## Requirements
 
-- Node.js 22 or newer
+- Node.js 22 or newer. CI runs on Node.js 24.
 - npm 10 or newer
-- Optional: a local OpenAI-compatible server such as Ollama at `http://127.0.0.1:11434/v1`
+- Optional: a local OpenAI-compatible server such as Ollama
 
 ## Quick start
 
@@ -25,15 +25,38 @@ npm install
 npm run dev
 ```
 
-Use the tab strip to open, switch, and close tabs. Type a hostname, URL, or search query in the address bar. The assistant panel chats with the local model by default. Open Settings to point at another local endpoint or to add a hosted key. Keys stay in the user profile, not in the repository.
+Use the tab strip to open, switch, and close tabs. Type a hostname, URL, or search query in the address bar.
 
-Ask about page attaches the current title, URL, selection, and visible text. Right-click a chrome control, or focus it and press Shift+F10, to ask about that control. The assistant panel shows the redacted context before it is sent. Password fields and secret-looking values are removed from that snapshot.
+## Local open-source model
 
-Connect in the assistant panel starts a loopback IDE bridge and opens the companion page. Complete the handshake with the pairing token shown in the panel, then send the current page context and assistant reply. The IDE can post workspace context back. The protocol is documented in [docs/ide-bridge.md](docs/ide-bridge.md).
+The assistant talks to a local OpenAI-compatible endpoint. The default is Ollama at `http://127.0.0.1:11434/v1` with model `llama3.2`.
+
+```powershell
+ollama pull llama3.2
+ollama serve
+npm run dev
+```
+
+Leave the provider on **Local model**. Open Settings only if the endpoint or model name is different. A hosted provider is optional: add a key in Settings or through the environment. Keys stay in the user profile, not in the repository.
 
 Copy `.env.example` if you prefer environment overrides.
 
-Other useful commands:
+## Page and chrome context
+
+Ask about page attaches the current title, URL, selection, and visible text. Right-click a chrome control, or focus it and press Shift+F10, to ask about that control. The assistant panel shows the redacted context before it is sent. Password fields and secret-looking values are removed from that snapshot.
+
+## Coding IDE companion page
+
+1. Start Lightspeed.
+2. Click **Connect** in the Coding IDE panel. The app starts a loopback bridge and opens the companion page.
+3. Copy the pairing token shown in the panel.
+4. On the companion page, paste the token and click **Connect**.
+5. Click **Send page and reply** to publish the current redacted page context and the last assistant reply.
+6. On the companion page, send workspace, file, selection, and notes back to the browser.
+
+An IDE or its web UI can use the same local routes. The handshake, session token, and failure codes are documented in [docs/ide-bridge.md](docs/ide-bridge.md). Pairing tokens and session tokens are created at runtime and are not stored in the repository.
+
+## Other commands
 
 ```powershell
 npm run lint
@@ -45,14 +68,14 @@ npm run build
 ## Project layout
 
 ```
-src/main/         Electron main process, tabs, and assistant providers
+src/main/         Electron main process, tabs, assistant providers, and IDE bridge
 src/preload/      Isolated bridge from the chrome to the main process
 src/renderer/     Browser chrome and assistant UI
 src/shared/       App identity, URL handling, IPC channels, and security defaults
-tests/            Unit and integration tests
-docs/             Architecture notes
+tests/            Unit, integration, and end-to-end style tests
+docs/             Architecture notes and the IDE bridge protocol
 ```
 
-## Roadmap
+## Architecture
 
-The architecture note in [docs/architecture.md](docs/architecture.md) describes page and chrome context and the IDE bridge.
+The architecture note in [docs/architecture.md](docs/architecture.md) describes the shell, assistant, page context, and IDE bridge.

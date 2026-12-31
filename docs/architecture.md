@@ -28,7 +28,7 @@ A failed or cross-origin page read becomes an error in the preview. An empty pag
 
 ## Coding IDE connection
 
-Connect starts a loopback HTTP bridge and opens the companion page at `/ide`. The IDE or companion page completes a documented handshake with a runtime pairing token, then uses a session token. The browser can send redacted page context and the last assistant reply. The IDE can post workspace context back. Bad tokens, disconnects, pairing timeouts, session timeouts, and request timeouts are rejected. The handshake is documented in [ide-bridge.md](ide-bridge.md).
+Connect starts a loopback HTTP bridge and opens the companion page at `/ide`. The IDE or companion page completes a documented handshake with a runtime pairing token, then uses a session token. The browser can send redacted page context and the last assistant reply. The IDE can post workspace context back. Bad tokens, disconnects, pairing timeouts, session timeouts, and request timeouts are rejected. The handshake is documented in [ide-bridge.md](ide-bridge.md). Automated tests cover the shell, assistant, context capture, and bridge without launching Electron or calling a live model.
 
 ## Boundaries
 

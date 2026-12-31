@@ -27,4 +27,15 @@ describe('secure web preferences', () => {
       })
     ).toThrow(/nodeIntegration/)
   })
+
+  it('rejects a window that drops isolation, sandbox, or web security', () => {
+    expect(() => assertSecureWebPreferences({ ...SECURE_WEB_PREFERENCES, contextIsolation: false })).toThrow(
+      /contextIsolation/
+    )
+    expect(() => assertSecureWebPreferences({ ...SECURE_WEB_PREFERENCES, sandbox: false })).toThrow(/sandbox/)
+    expect(() => assertSecureWebPreferences({ ...SECURE_WEB_PREFERENCES, webSecurity: false })).toThrow(/webSecurity/)
+    expect(() =>
+      assertSecureWebPreferences({ ...SECURE_WEB_PREFERENCES, allowRunningInsecureContent: true })
+    ).toThrow(/allowRunningInsecureContent/)
+  })
 })

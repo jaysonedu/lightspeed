@@ -55,6 +55,18 @@ describe('URL handling', () => {
     expect(resolveNavigationInput('javascript:alert(1)')).toMatchObject({ ok: false })
     expect(resolveNavigationInput('file:///C:/Windows/notepad.exe')).toMatchObject({ ok: false })
     expect(resolveNavigationInput('data:text/html,hi')).toMatchObject({ ok: false })
+    expect(resolveNavigationInput('blob:https://example.com/1')).toMatchObject({ ok: false })
+    expect(resolveNavigationInput('about:blank')).toMatchObject({ ok: false })
+    expect(resolveNavigationInput('vbscript:msgbox(1)')).toMatchObject({ ok: false })
+  })
+
+  it('accepts the home page scheme and an explicit http URL', () => {
+    expect(resolveNavigationInput('lightspeed://newtab')).toMatchObject({ ok: true, kind: 'home' })
+    expect(resolveNavigationInput('http://example.com/a')).toEqual({
+      ok: true,
+      url: 'http://example.com/a',
+      kind: 'url'
+    })
   })
 
   it('rejects unknown Lightspeed pages and malformed URLs', () => {
@@ -73,5 +85,7 @@ describe('URL handling', () => {
   it('derives a fallback title from the URL', () => {
     expect(titleFromUrl(HOME_URL)).toBe('New Tab')
     expect(titleFromUrl('https://docs.example.com/a')).toBe('docs.example.com')
+    expect(titleFromUrl('not a url')).toBe('New Tab')
+    expect(displayUrl('')).toBe('')
   })
 })
