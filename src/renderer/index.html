@@ -11,21 +11,36 @@
   </head>
   <body>
     <div class="shell">
-      <header class="toolbar" data-region="toolbar">
+      <div class="tab-strip" data-region="tab-strip">
         <div class="brand">
           <span class="brand-mark" aria-hidden="true"></span>
-          <h1>Lightspeed</h1>
+          <span class="brand-name">Lightspeed</span>
         </div>
-        <p class="toolbar-note">Browser shell</p>
+        <div id="tab-list" class="tab-list" role="tablist" aria-label="Browser tabs"></div>
+        <button id="new-tab" class="icon-button" type="button" title="New tab" aria-label="New tab">+</button>
+      </div>
+
+      <header class="toolbar" data-region="toolbar">
+        <div class="nav-buttons">
+          <button id="go-back" class="icon-button" type="button" title="Back" aria-label="Back">←</button>
+          <button id="go-forward" class="icon-button" type="button" title="Forward" aria-label="Forward">→</button>
+          <button id="reload" class="icon-button" type="button" title="Reload" aria-label="Reload">↻</button>
+        </div>
+        <form id="address-form" class="address-form" data-region="address-bar">
+          <label class="sr-only" for="address-input">Address</label>
+          <input
+            id="address-input"
+            class="address-input"
+            type="text"
+            spellcheck="false"
+            autocomplete="off"
+            placeholder="Search or enter address"
+          />
+        </form>
       </header>
 
       <div class="workspace">
-        <main class="page-surface" data-region="page-surface" aria-label="Page surface">
-          <section class="empty-state">
-            <h2>Page surface</h2>
-            <p>Web content will render here. Tabs and navigation land in a later change.</p>
-          </section>
-        </main>
+        <main class="page-surface" data-region="page-surface" aria-label="Page surface"></main>
 
         <aside class="assistant-rail" data-region="assistant-rail" aria-label="Assistant panel">
           <h2>Assistant</h2>
@@ -35,6 +50,7 @@
 
       <footer class="status-bar" data-region="status-bar">
         <span id="status-app">Lightspeed</span>
+        <span id="status-page">New Tab</span>
         <span id="status-version">0.1.0</span>
       </footer>
     </div>

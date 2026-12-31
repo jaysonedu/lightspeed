@@ -1,5 +1,7 @@
 export const CHROME_REGIONS = {
   toolbar: 'toolbar',
+  tabStrip: 'tab-strip',
+  addressBar: 'address-bar',
   pageSurface: 'page-surface',
   assistantRail: 'assistant-rail',
   statusBar: 'status-bar'
@@ -12,4 +14,11 @@ export const DEFAULT_WINDOW_SIZE = {
   height: 840,
   minWidth: 960,
   minHeight: 640
+} as const
+
+export const CHROME_METRICS = {
+  tabStripHeight: 40,
+  toolbarHeight: 48,
+  statusBarHeight: 28,
+  assistantRailWidth: 320
 } as const

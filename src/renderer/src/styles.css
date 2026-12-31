@@ -7,7 +7,11 @@
   --text: #e8eef5;
   --muted: #93a0b0;
   --accent: #4da3ff;
+  --danger: #ff8b8b;
   --rail-width: 320px;
+  --tab-strip-height: 40px;
+  --toolbar-height: 48px;
+  --status-height: 28px;
   font-family: "Segoe UI", "Helvetica Neue", sans-serif;
 }
 
@@ -23,27 +27,53 @@ body {
   color: var(--text);
 }
 
+button,
+input {
+  font: inherit;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+}
+
 .shell {
   display: grid;
-  grid-template-rows: 52px 1fr 28px;
+  grid-template-rows: var(--tab-strip-height) var(--toolbar-height) 1fr var(--status-height);
   height: 100%;
 }
 
+.tab-strip,
 .toolbar,
 .status-bar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 0 16px;
   background: var(--surface);
   border-color: var(--border);
 }
 
+.tab-strip {
+  gap: 8px;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--border);
+}
+
 .toolbar {
+  gap: 10px;
+  padding: 0 12px;
   border-bottom: 1px solid var(--border);
 }
 
 .status-bar {
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 16px;
   border-top: 1px solid var(--border);
   color: var(--muted);
   font-size: 12px;
@@ -52,38 +82,114 @@ body {
 .brand {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  padding-right: 6px;
 }
 
-.brand h1,
-.assistant-rail h2,
-.empty-state h2 {
-  margin: 0;
+.brand-name {
+  font-size: 13px;
   font-weight: 600;
-}
-
-.brand h1 {
-  font-size: 15px;
   letter-spacing: 0.02em;
 }
 
 .brand-mark {
-  width: 12px;
-  height: 12px;
+  width: 10px;
+  height: 10px;
   border-radius: 999px;
   background: var(--accent);
   box-shadow: 0 0 0 4px rgba(77, 163, 255, 0.16);
 }
 
-.toolbar-note,
-.assistant-rail p,
-.empty-state p {
-  margin: 0;
+.tab-list {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+  overflow-x: auto;
+}
+
+.tab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 220px;
+  min-width: 120px;
+  height: 30px;
+  padding: 0 8px 0 12px;
+  border: 1px solid transparent;
+  border-radius: 8px 8px 0 0;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.tab.active {
+  background: var(--surface-raised);
+  border-color: var(--border);
+  color: var(--text);
+}
+
+.tab-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+  text-align: left;
+  font-size: 12px;
+}
+
+.tab-close {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
   color: var(--muted);
 }
 
-.toolbar-note {
-  font-size: 12px;
+.tab-close:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text);
+}
+
+.icon-button {
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-raised);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.icon-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.nav-buttons {
+  display: flex;
+  gap: 6px;
+}
+
+.address-form {
+  flex: 1;
+}
+
+.address-input {
+  width: 100%;
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #10161d;
+  color: var(--text);
+}
+
+.address-input:focus {
+  outline: 2px solid rgba(77, 163, 255, 0.45);
+  border-color: var(--accent);
 }
 
 .workspace {
@@ -98,23 +204,7 @@ body {
 }
 
 .page-surface {
-  display: grid;
-  place-items: center;
-  padding: 32px;
-  background:
-    radial-gradient(circle at top, rgba(77, 163, 255, 0.08), transparent 42%),
-    var(--bg);
-}
-
-.empty-state {
-  max-width: 420px;
-  text-align: center;
-}
-
-.empty-state h2,
-.assistant-rail h2 {
-  font-size: 18px;
-  margin-bottom: 8px;
+  background: #0b1015;
 }
 
 .assistant-rail {
@@ -123,8 +213,23 @@ body {
   border-left: 1px solid var(--border);
 }
 
-.assistant-rail p,
-.empty-state p {
+.assistant-rail h2 {
+  margin: 0 0 8px;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.assistant-rail p {
+  margin: 0;
+  color: var(--muted);
   line-height: 1.5;
   font-size: 14px;
+}
+
+#status-page {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: center;
 }
