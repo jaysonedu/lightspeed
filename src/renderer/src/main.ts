@@ -1,5 +1,6 @@
 import { APP_NAME, APP_VERSION } from '../../shared/app-info'
 import type { BrowserResult, BrowserSnapshot } from '../../shared/browser'
+import type { ChromeControlSnapshot, ContextRequest } from '../../shared/context'
 import {
   activeTab,
   getChromeElements,
@@ -12,6 +13,7 @@ import {
   getAssistantElements,
   renderAssistant
 } from './assistant'
+import { findAskTarget, snapshotChromeControl } from './context-ask'
 import './styles.css'
 
 let currentSnapshot: BrowserSnapshot = { tabs: [], activeTabId: null }
@@ -131,6 +133,7 @@ async function startChrome(): Promise<void> {
   })
 
   await startAssistant(api)
+  startContextAsk(api)
 
   window.addEventListener('resize', syncViewport)
   new ResizeObserver(syncViewport).observe(elements.pageSurface)
@@ -228,13 +231,161 @@ async function startAssistant(api: NonNullable<Window['lightspeed']>): Promise<v
     event.preventDefault()
     const prompt = elements.input.value
     elements.input.value = ''
-    void api.sendAssistantMessage(prompt).catch((error: unknown) => {
-      elements.status.textContent = error instanceof Error ? error.message : 'The assistant request failed.'
-    })
+    const payload = pendingContext
+      ? {
+          prompt,
+          attachContext: true,
+          includePage: pendingContext.includePage,
+          chrome: pendingContext.chrome
+        }
+      : prompt
+    void api
+      .sendAssistantMessage(payload)
+      .then(() => {
+        clearPendingContext()
+      })
+      .catch((error: unknown) => {
+        elements.status.textContent = error instanceof Error ? error.message : 'The assistant request failed.'
+      })
   })
 
   elements.stop.addEventListener('click', () => {
     void api.cancelAssistant()
+  })
+}
+
+type PendingContext = {
+  includePage: boolean
+  chrome?: ChromeControlSnapshot
+}
+
+let pendingContext: PendingContext | null = null
+
+function contextElements(): {
+  panel: HTMLElement
+  preview: HTMLElement
+  cancel: HTMLButtonElement
+  askPage: HTMLButtonElement
+  menu: HTMLElement
+  menuAction: HTMLButtonElement
+} {
+  return {
+    panel: requireHtml('assistant-context'),
+    preview: requireHtml('assistant-context-preview'),
+    cancel: requireHtml('assistant-context-cancel') as HTMLButtonElement,
+    askPage: requireHtml('ask-page') as HTMLButtonElement,
+    menu: requireHtml('ask-menu'),
+    menuAction: requireHtml('ask-menu-action') as HTMLButtonElement
+  }
+}
+
+function requireHtml(id: string): HTMLElement {
+  const element = document.getElementById(id)
+  if (!element) {
+    throw new Error(`Missing element #${id}`)
+  }
+  return element
+}
+
+function clearPendingContext(): void {
+  pendingContext = null
+  const elements = contextElements()
+  elements.panel.hidden = true
+  elements.preview.textContent = ''
+}
+
+async function previewContext(
+  api: NonNullable<Window['lightspeed']>,
+  request: ContextRequest
+): Promise<void> {
+  const elements = contextElements()
+  const context = await api.previewAssistantContext(request)
+  pendingContext = {
+    includePage: request.includePage,
+    chrome: request.chrome
+  }
+  elements.preview.textContent = context.preview
+  elements.panel.hidden = false
+  document.getElementById('assistant-input')?.focus()
+}
+
+function hideAskMenu(): void {
+  contextElements().menu.hidden = true
+}
+
+function showAskMenu(x: number, y: number, chrome: ChromeControlSnapshot): void {
+  const elements = contextElements()
+  elements.menu.hidden = false
+  elements.menu.style.left = `${Math.min(x, window.innerWidth - 240)}px`
+  elements.menu.style.top = `${Math.min(y, window.innerHeight - 56)}px`
+  elements.menu.dataset.askId = chrome.id
+  elements.menuAction.focus()
+  pendingChromeAsk = chrome
+}
+
+let pendingChromeAsk: ChromeControlSnapshot | null = null
+
+function startContextAsk(api: NonNullable<Window['lightspeed']>): void {
+  const elements = contextElements()
+
+  elements.askPage.addEventListener('click', () => {
+    void previewContext(api, { includePage: true }).catch((error: unknown) => {
+      const status = document.getElementById('assistant-status')
+      if (status) {
+        status.textContent = error instanceof Error ? error.message : 'The page context could not be read.'
+      }
+    })
+  })
+
+  elements.cancel.addEventListener('click', () => {
+    clearPendingContext()
+  })
+
+  document.addEventListener('contextmenu', (event) => {
+    const control = findAskTarget(event.target)
+    if (!control) {
+      hideAskMenu()
+      return
+    }
+    event.preventDefault()
+    showAskMenu(event.clientX, event.clientY, snapshotChromeControl(control))
+  })
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      hideAskMenu()
+      return
+    }
+    if (event.key !== 'ContextMenu' && !(event.shiftKey && event.key === 'F10')) {
+      return
+    }
+    const control = findAskTarget(document.activeElement)
+    if (!control) {
+      return
+    }
+    event.preventDefault()
+    const rect = control.getBoundingClientRect()
+    showAskMenu(rect.left, rect.bottom + 4, snapshotChromeControl(control))
+  })
+
+  elements.menuAction.addEventListener('click', () => {
+    const chrome = pendingChromeAsk
+    hideAskMenu()
+    if (!chrome) {
+      return
+    }
+    void previewContext(api, { includePage: true, chrome }).catch((error: unknown) => {
+      const status = document.getElementById('assistant-status')
+      if (status) {
+        status.textContent = error instanceof Error ? error.message : 'The control context could not be read.'
+      }
+    })
+  })
+
+  document.addEventListener('click', (event) => {
+    if (!(event.target instanceof Node) || !elements.menu.contains(event.target)) {
+      hideAskMenu()
+    }
   })
 }
 
