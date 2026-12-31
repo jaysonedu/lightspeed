@@ -55,6 +55,10 @@ function readSettings(value: unknown): AssistantSettingsUpdate {
   return value as AssistantSettingsUpdate
 }
 
+export function getAssistantSession(): ChatSession {
+  return requireSession()
+}
+
 export function createAssistantSession(): ChatSession {
   const directory = app.getPath('userData')
   session = new ChatSession({

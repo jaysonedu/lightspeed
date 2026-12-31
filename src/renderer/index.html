@@ -54,6 +54,23 @@
             <button id="assistant-settings-toggle" class="text-button" type="button">Settings</button>
           </header>
 
+          <section id="ide-panel" class="ide-panel" aria-label="Coding IDE connection">
+            <header class="ide-panel-header">
+              <div>
+                <h3>Coding IDE</h3>
+                <p id="ide-status">Disconnected</p>
+              </div>
+              <div class="ide-panel-actions">
+                <button id="ide-connect" class="text-button" type="button">Connect</button>
+                <button id="ide-disconnect" class="text-button" type="button" hidden>Disconnect</button>
+              </div>
+            </header>
+            <p id="ide-detail" class="ide-detail">Connect to open the local companion page and start a handshake.</p>
+            <p id="ide-token" class="ide-token" hidden></p>
+            <pre id="ide-context" class="ide-context" hidden></pre>
+            <button id="ide-send" class="text-button" type="button" hidden>Send page and reply</button>
+          </section>
+
           <form id="assistant-settings" class="assistant-settings" hidden>
             <label>
               Provider

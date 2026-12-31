@@ -6,6 +6,7 @@ import type {
 } from './assistant'
 import type { BrowserResult, BrowserSnapshot, ViewportBounds } from './browser'
 import type { AssistantContext, ContextRequest, SendAssistantPayload } from './context'
+import type { IdePublicState } from './ide'
 
 export type LightspeedApi = {
   getAppInfo: () => Promise<AppInfo>
@@ -25,4 +26,9 @@ export type LightspeedApi = {
   cancelAssistant: () => Promise<AssistantSnapshot>
   previewAssistantContext: (request: ContextRequest) => Promise<AssistantContext>
   onAssistantEvent: (listener: (event: AssistantEvent) => void) => () => void
+  getIdeState: () => Promise<IdePublicState>
+  connectIde: () => Promise<IdePublicState>
+  disconnectIde: () => Promise<IdePublicState>
+  sendIdeContext: () => Promise<IdePublicState>
+  onIdeState: (listener: (state: IdePublicState) => void) => () => void
 }

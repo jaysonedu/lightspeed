@@ -43,6 +43,16 @@ export class ChatSession {
     }
   }
 
+  getLastAssistantReply(): string {
+    for (let index = this.messages.length - 1; index >= 0; index -= 1) {
+      const message = this.messages[index]
+      if (message?.role === 'assistant' && message.content.trim()) {
+        return message.content
+      }
+    }
+    return ''
+  }
+
   getSnapshot(): AssistantSnapshot {
     return {
       settings: publicSettings(this.config),

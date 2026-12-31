@@ -14,6 +14,7 @@ import {
   renderAssistant
 } from './assistant'
 import { findAskTarget, snapshotChromeControl } from './context-ask'
+import { getIdeElements, renderIde } from './ide'
 import './styles.css'
 
 let currentSnapshot: BrowserSnapshot = { tabs: [], activeTabId: null }
@@ -134,6 +135,7 @@ async function startChrome(): Promise<void> {
 
   await startAssistant(api)
   startContextAsk(api)
+  await startIde(api)
 
   window.addEventListener('resize', syncViewport)
   new ResizeObserver(syncViewport).observe(elements.pageSurface)
@@ -386,6 +388,51 @@ function startContextAsk(api: NonNullable<Window['lightspeed']>): void {
     if (!(event.target instanceof Node) || !elements.menu.contains(event.target)) {
       hideAskMenu()
     }
+  })
+}
+
+async function startIde(api: NonNullable<Window['lightspeed']>): Promise<void> {
+  const elements = getIdeElements()
+  renderIde(elements, await api.getIdeState())
+  api.onIdeState((state) => {
+    renderIde(elements, state)
+  })
+
+  elements.connect.addEventListener('click', () => {
+    void api
+      .connectIde()
+      .then(async (state) => {
+        renderIde(elements, state)
+        if (state.companionUrl) {
+          await runCommand(() => api.createTab(state.companionUrl ?? undefined))
+        }
+      })
+      .catch((error: unknown) => {
+        elements.detail.textContent = error instanceof Error ? error.message : 'The IDE bridge could not start.'
+      })
+  })
+
+  elements.disconnect.addEventListener('click', () => {
+    void api
+      .disconnectIde()
+      .then((state) => {
+        renderIde(elements, state)
+      })
+      .catch((error: unknown) => {
+        elements.detail.textContent = error instanceof Error ? error.message : 'The IDE could not be disconnected.'
+      })
+  })
+
+  elements.send.addEventListener('click', () => {
+    void api
+      .sendIdeContext()
+      .then((state) => {
+        renderIde(elements, state)
+        elements.detail.textContent = 'Sent the current page context and assistant reply to the IDE.'
+      })
+      .catch((error: unknown) => {
+        elements.detail.textContent = error instanceof Error ? error.message : 'Context could not be sent to the IDE.'
+      })
   })
 }
 

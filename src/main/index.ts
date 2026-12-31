@@ -5,6 +5,7 @@ import { createMainWindow } from './create-window'
 import { createAssistantSession, registerAssistantIpc } from './assistant/register-ipc'
 import { attachBrowserSession, registerBrowserIpc } from './browser/register-ipc'
 import { createBrowserSession } from './browser/session'
+import { createIdeBridge, registerIdeIpc, stopIdeBridge } from './ide/register-ipc'
 import { newTabResponse } from './new-tab-page'
 
 protocol.registerSchemesAsPrivileged([
@@ -42,8 +43,10 @@ app.whenReady().then(() => {
   })
 
   createAssistantSession()
+  createIdeBridge()
   registerIpc()
   registerAssistantIpc(() => BrowserWindow.getAllWindows())
+  registerIdeIpc(() => BrowserWindow.getAllWindows())
   void openWindow()
 
   app.on('activate', () => {
@@ -57,4 +60,8 @@ app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') {
     app.quit()
   }
+})
+
+app.on('before-quit', () => {
+  void stopIdeBridge()
 })
