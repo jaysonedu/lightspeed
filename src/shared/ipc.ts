@@ -1,5 +1,15 @@
 export const IPC_CHANNELS = {
-  getAppInfo: 'app:get-info'
+  getAppInfo: 'app:get-info',
+  getBrowserState: 'browser:get-state',
+  createTab: 'browser:create-tab',
+  closeTab: 'browser:close-tab',
+  activateTab: 'browser:activate-tab',
+  navigate: 'browser:navigate',
+  goBack: 'browser:go-back',
+  goForward: 'browser:go-forward',
+  reload: 'browser:reload',
+  setViewport: 'browser:set-viewport',
+  browserState: 'browser:state'
 } as const
 
 export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS]
