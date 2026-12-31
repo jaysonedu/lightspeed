@@ -9,7 +9,12 @@ export const IPC_CHANNELS = {
   goForward: 'browser:go-forward',
   reload: 'browser:reload',
   setViewport: 'browser:set-viewport',
-  browserState: 'browser:state'
+  browserState: 'browser:state',
+  getAssistantState: 'assistant:get-state',
+  updateAssistantSettings: 'assistant:update-settings',
+  sendAssistantMessage: 'assistant:send',
+  cancelAssistant: 'assistant:cancel',
+  assistantEvent: 'assistant:event'
 } as const
 
 export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS]
