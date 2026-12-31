@@ -1,6 +1,6 @@
 # Lightspeed
 
-Lightspeed is a desktop browser with a built-in AI assistant. The current tree ships an Electron shell with tabs, an address bar, back/forward/reload, and real page rendering. The assistant rail is still a placeholder. Later changes add the assistant and a website bridge to a coding IDE.
+Lightspeed is a desktop browser with a built-in AI assistant. The current tree ships an Electron shell with tabs, navigation, real page rendering, and a chat panel. The assistant can use a local OpenAI-compatible model such as Ollama, or a hosted provider configured on the machine. Page context capture and the coding IDE connection are later changes.
 
 ## Stack
 
@@ -10,12 +10,13 @@ Lightspeed is a desktop browser with a built-in AI assistant. The current tree s
 - electron-vite for development and production builds
 - ESLint, Vitest, and GitHub Actions for lint, typecheck, and tests
 
-The chrome stays locked down: context isolation, sandboxing, and a narrow preload API. Each tab is a separate page view, so site scripts never share the chrome renderer.
+The chrome stays locked down: context isolation, sandboxing, and a narrow preload API. Each tab is a separate page view, so site scripts never share the chrome renderer. Model calls stay in the main process.
 
 ## Requirements
 
 - Node.js 22 or newer
 - npm 10 or newer
+- Optional: a local OpenAI-compatible server such as Ollama at `http://127.0.0.1:11434/v1`
 
 ## Quick start
 
@@ -24,7 +25,9 @@ npm install
 npm run dev
 ```
 
-Use the tab strip to open, switch, and close tabs. Type a hostname, URL, or search query in the address bar. Back, forward, and reload follow the active tab.
+Use the tab strip to open, switch, and close tabs. Type a hostname, URL, or search query in the address bar. The assistant panel chats with the local model by default. Open Settings to point at another local endpoint or to add a hosted key. Keys stay in the user profile, not in the repository.
+
+Copy `.env.example` if you prefer environment overrides.
 
 Other useful commands:
 
@@ -38,14 +41,14 @@ npm run build
 ## Project layout
 
 ```
-src/main/         Electron main process, tab host, and window creation
+src/main/         Electron main process, tabs, and assistant providers
 src/preload/      Isolated bridge from the chrome to the main process
-src/renderer/     Browser chrome UI
+src/renderer/     Browser chrome and assistant UI
 src/shared/       App identity, URL handling, IPC channels, and security defaults
-tests/            Unit and integration tests for tabs and navigation
+tests/            Unit and integration tests
 docs/             Architecture notes
 ```
 
 ## Roadmap
 
-The architecture note in [docs/architecture.md](docs/architecture.md) describes the later pieces: an assistant that can use a local open-source model or hosted providers, page and UI context for the assistant, and a website connection to a coding IDE.
+The architecture note in [docs/architecture.md](docs/architecture.md) describes the later pieces: page and UI context for the assistant, and a website connection to a coding IDE.

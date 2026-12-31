@@ -43,8 +43,54 @@
         <main class="page-surface" data-region="page-surface" aria-label="Page surface"></main>
 
         <aside class="assistant-rail" data-region="assistant-rail" aria-label="Assistant panel">
-          <h2>Assistant</h2>
-          <p>The assistant panel will sit beside the page and read the current browser context.</p>
+          <header class="assistant-header">
+            <div>
+              <h2>Assistant</h2>
+              <p id="assistant-status">Local model</p>
+            </div>
+            <button id="assistant-settings-toggle" class="text-button" type="button">Settings</button>
+          </header>
+
+          <form id="assistant-settings" class="assistant-settings" hidden>
+            <label>
+              Provider
+              <select id="assistant-provider">
+                <option value="local">Local model</option>
+                <option value="hosted">Hosted provider</option>
+              </select>
+            </label>
+            <label>
+              Model
+              <select id="assistant-model"></select>
+            </label>
+            <label>
+              Local endpoint
+              <input id="assistant-local-url" type="text" spellcheck="false" />
+            </label>
+            <label>
+              Hosted endpoint
+              <input id="assistant-hosted-url" type="text" spellcheck="false" />
+            </label>
+            <label>
+              Hosted API key
+              <input id="assistant-hosted-key" type="password" autocomplete="off" placeholder="Stored only on this computer" />
+            </label>
+            <div class="assistant-settings-actions">
+              <button id="assistant-save-settings" class="text-button" type="submit">Save</button>
+              <button id="assistant-clear-key" class="text-button" type="button">Clear key</button>
+            </div>
+          </form>
+
+          <div id="assistant-messages" class="assistant-messages" aria-live="polite"></div>
+
+          <form id="assistant-form" class="assistant-form">
+            <label class="sr-only" for="assistant-input">Message</label>
+            <textarea id="assistant-input" rows="3" placeholder="Ask the local model"></textarea>
+            <div class="assistant-form-actions">
+              <button id="assistant-stop" class="text-button" type="button" hidden>Stop</button>
+              <button id="assistant-send" class="primary-button" type="submit">Send</button>
+            </div>
+          </form>
         </aside>
       </div>
 

@@ -208,22 +208,144 @@ input {
 }
 
 .assistant-rail {
-  padding: 20px;
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  gap: 12px;
+  padding: 16px;
   background: var(--surface-raised);
   border-left: 1px solid var(--border);
 }
 
+.assistant-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
 .assistant-rail h2 {
-  margin: 0 0 8px;
+  margin: 0 0 4px;
   font-size: 18px;
   font-weight: 600;
 }
 
-.assistant-rail p {
+.assistant-rail p,
+.assistant-empty {
   margin: 0;
   color: var(--muted);
   line-height: 1.5;
-  font-size: 14px;
+  font-size: 13px;
+}
+
+.assistant-settings {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #141b23;
+}
+
+.assistant-settings label {
+  display: grid;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.assistant-settings input,
+.assistant-settings select,
+.assistant-form textarea {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #10161d;
+  color: var(--text);
+}
+
+.assistant-settings input,
+.assistant-settings select {
+  height: 32px;
+  padding: 0 8px;
+}
+
+.assistant-settings-actions,
+.assistant-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.assistant-messages {
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.assistant-message {
+  display: grid;
+  gap: 4px;
+}
+
+.assistant-role {
+  color: var(--muted);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.assistant-bubble {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #141b23;
+  color: var(--text);
+  white-space: pre-wrap;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.assistant-message.user .assistant-bubble {
+  background: rgba(77, 163, 255, 0.14);
+}
+
+.assistant-form {
+  display: grid;
+  gap: 8px;
+}
+
+.assistant-form textarea {
+  resize: none;
+  padding: 10px;
+}
+
+.text-button,
+.primary-button {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.text-button {
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+}
+
+.primary-button {
+  border: 0;
+  background: var(--accent);
+  color: #081018;
+  font-weight: 600;
+}
+
+.primary-button:disabled,
+.assistant-form textarea:disabled {
+  opacity: 0.55;
+  cursor: default;
 }
 
 #status-page {

@@ -22,9 +22,14 @@ describe('browser chrome shell', () => {
     expect(html).not.toContain('Tabs and navigation land in a later change')
   })
 
-  it('keeps the assistant rail as a non-functional placeholder', () => {
+  it('ships a working assistant chat panel', () => {
     expect(html).toContain('data-region="assistant-rail"')
-    expect(html).toContain('The assistant panel will sit beside the page')
+    expect(html).toContain('id="assistant-input"')
+    expect(html).toContain('id="assistant-send"')
+    expect(html).toContain('id="assistant-stop"')
+    expect(html).toContain('id="assistant-provider"')
+    expect(html).toContain('id="assistant-model"')
+    expect(html).not.toContain('The assistant panel will sit beside the page')
   })
 
   it('ships a content security policy that keeps the chrome on local assets', () => {

@@ -20,4 +20,11 @@ describe('ipc channels', () => {
     expect(IPC_CHANNELS.setViewport).toBe('browser:set-viewport')
     expect(IPC_CHANNELS.browserState).toBe('browser:state')
   })
+
+  it('exposes assistant chat channels', () => {
+    expect(IPC_CHANNELS.getAssistantState).toBe('assistant:get-state')
+    expect(IPC_CHANNELS.sendAssistantMessage).toBe('assistant:send')
+    expect(IPC_CHANNELS.cancelAssistant).toBe('assistant:cancel')
+    expect(IPC_CHANNELS.assistantEvent).toBe('assistant:event')
+  })
 })

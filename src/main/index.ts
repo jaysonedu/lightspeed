@@ -2,6 +2,7 @@ import { app, BrowserWindow, ipcMain, protocol } from 'electron'
 import { APP_ID, getAppInfo } from '../shared/app-info'
 import { IPC_CHANNELS } from '../shared/ipc'
 import { createMainWindow } from './create-window'
+import { createAssistantSession, registerAssistantIpc } from './assistant/register-ipc'
 import { attachBrowserSession, registerBrowserIpc } from './browser/register-ipc'
 import { createBrowserSession } from './browser/session'
 import { newTabResponse } from './new-tab-page'
@@ -40,7 +41,9 @@ app.whenReady().then(() => {
     return new Response('Not found', { status: 404 })
   })
 
+  createAssistantSession()
   registerIpc()
+  registerAssistantIpc(() => BrowserWindow.getAllWindows())
   void openWindow()
 
   app.on('activate', () => {

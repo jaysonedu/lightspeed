@@ -1,4 +1,9 @@
 import type { AppInfo } from './app-info'
+import type {
+  AssistantEvent,
+  AssistantSettingsUpdate,
+  AssistantSnapshot
+} from './assistant'
 import type { BrowserResult, BrowserSnapshot, ViewportBounds } from './browser'
 
 export type LightspeedApi = {
@@ -13,4 +18,9 @@ export type LightspeedApi = {
   reload: (tabId: string) => Promise<BrowserResult>
   setViewport: (bounds: ViewportBounds) => Promise<void>
   onBrowserState: (listener: (snapshot: BrowserSnapshot) => void) => () => void
+  getAssistantState: () => Promise<AssistantSnapshot>
+  updateAssistantSettings: (update: AssistantSettingsUpdate) => Promise<AssistantSnapshot>
+  sendAssistantMessage: (prompt: string) => Promise<AssistantSnapshot>
+  cancelAssistant: () => Promise<AssistantSnapshot>
+  onAssistantEvent: (listener: (event: AssistantEvent) => void) => () => void
 }

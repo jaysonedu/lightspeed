@@ -7,6 +7,11 @@ import {
   renderTabs,
   reportViewport
 } from './chrome'
+import {
+  appendAssistantToken,
+  getAssistantElements,
+  renderAssistant
+} from './assistant'
 import './styles.css'
 
 let currentSnapshot: BrowserSnapshot = { tabs: [], activeTabId: null }
@@ -125,6 +130,8 @@ async function startChrome(): Promise<void> {
     }
   })
 
+  await startAssistant(api)
+
   window.addEventListener('resize', syncViewport)
   new ResizeObserver(syncViewport).observe(elements.pageSurface)
 
@@ -167,6 +174,67 @@ async function startChrome(): Promise<void> {
         void runCommand(() => api.goForward(tab.id))
       }
     }
+  })
+}
+
+async function startAssistant(api: NonNullable<Window['lightspeed']>): Promise<void> {
+  const elements = getAssistantElements()
+  renderAssistant(elements, await api.getAssistantState())
+
+  api.onAssistantEvent((event) => {
+    if (event.type === 'snapshot') {
+      renderAssistant(elements, event.snapshot)
+      return
+    }
+    appendAssistantToken(elements.messages, event.messageId, event.text)
+  })
+
+  elements.settingsToggle.addEventListener('click', () => {
+    elements.settingsForm.hidden = !elements.settingsForm.hidden
+  })
+
+  elements.provider.addEventListener('change', () => {
+    void api.updateAssistantSettings({ provider: elements.provider.value === 'hosted' ? 'hosted' : 'local' })
+  })
+
+  elements.model.addEventListener('change', () => {
+    void api.updateAssistantSettings({ model: elements.model.value })
+  })
+
+  elements.settingsForm.addEventListener('submit', (event) => {
+    event.preventDefault()
+    const hostedApiKey = elements.hostedKey.value.trim()
+    void api
+      .updateAssistantSettings({
+        provider: elements.provider.value === 'hosted' ? 'hosted' : 'local',
+        model: elements.model.value,
+        localBaseUrl: elements.localUrl.value,
+        hostedBaseUrl: elements.hostedUrl.value,
+        ...(hostedApiKey ? { hostedApiKey } : {})
+      })
+      .then(() => {
+        elements.hostedKey.value = ''
+        elements.settingsForm.hidden = true
+      })
+  })
+
+  elements.clearKey.addEventListener('click', () => {
+    void api.updateAssistantSettings({ clearHostedKey: true }).then(() => {
+      elements.hostedKey.value = ''
+    })
+  })
+
+  elements.form.addEventListener('submit', (event) => {
+    event.preventDefault()
+    const prompt = elements.input.value
+    elements.input.value = ''
+    void api.sendAssistantMessage(prompt).catch((error: unknown) => {
+      elements.status.textContent = error instanceof Error ? error.message : 'The assistant request failed.'
+    })
+  })
+
+  elements.stop.addEventListener('click', () => {
+    void api.cancelAssistant()
   })
 }
 

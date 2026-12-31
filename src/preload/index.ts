@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type { LightspeedApi } from '../shared/api'
+import type { AssistantEvent } from '../shared/assistant'
 import type { BrowserSnapshot } from '../shared/browser'
 import { IPC_CHANNELS } from '../shared/ipc'
 
@@ -21,6 +22,19 @@ const api: LightspeedApi = {
     ipcRenderer.on(IPC_CHANNELS.browserState, wrapped)
     return () => {
       ipcRenderer.removeListener(IPC_CHANNELS.browserState, wrapped)
+    }
+  },
+  getAssistantState: () => ipcRenderer.invoke(IPC_CHANNELS.getAssistantState),
+  updateAssistantSettings: (update) => ipcRenderer.invoke(IPC_CHANNELS.updateAssistantSettings, update),
+  sendAssistantMessage: (prompt) => ipcRenderer.invoke(IPC_CHANNELS.sendAssistantMessage, prompt),
+  cancelAssistant: () => ipcRenderer.invoke(IPC_CHANNELS.cancelAssistant),
+  onAssistantEvent: (listener) => {
+    const wrapped = (_event: unknown, payload: AssistantEvent): void => {
+      listener(payload)
+    }
+    ipcRenderer.on(IPC_CHANNELS.assistantEvent, wrapped)
+    return () => {
+      ipcRenderer.removeListener(IPC_CHANNELS.assistantEvent, wrapped)
     }
   }
 }

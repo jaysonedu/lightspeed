@@ -1,6 +1,6 @@
 # Architecture
 
-Lightspeed is a desktop browser shell that hosts page content, an assistant panel, and a later website bridge to a coding IDE. The current tree implements the shell, tabs, navigation, and isolated page rendering. The assistant rail is still a placeholder.
+Lightspeed is a desktop browser shell that hosts page content, an assistant panel, and a later website bridge to a coding IDE. The current tree implements the shell, tabs, navigation, isolated page rendering, and a working assistant chat.
 
 ## Current shell
 
@@ -14,11 +14,15 @@ Each tab owns a `WebContentsView` with the same security defaults as the chrome.
 
 The address bar accepts a full URL, a bare hostname, localhost, or a search query. Dangerous schemes such as `javascript:`, `file:`, and `data:` are rejected. An empty tab loads `lightspeed://newtab`. Back, forward, and reload operate on the active tab. Closing the last tab opens a fresh home tab.
 
+## Assistant
+
+The assistant rail is a chat panel. `ChatSession` owns the conversation, streaming state, and cancellation. Providers implement a small interface: list models and stream chat tokens.
+
+The default provider is a local OpenAI-compatible endpoint, which is enough to use the app with an open-source model such as Ollama. A hosted provider can be selected after an API key is saved in the user profile or supplied through the environment. Public assistant state never includes the key. Unit tests use a fake provider and a fake `fetch`, so they do not touch the network.
+
+The assistant does not yet read page or chrome context. Each request is the conversation so far.
+
 ## Later pieces
-
-### Assistant
-
-The assistant rail will become a conversation panel. It will support an open-source local model for offline use and hosted providers when the user configures them. Provider choice, credentials, and model routing belong in the main process, not in page content.
 
 ### Page and UI context
 
@@ -33,4 +37,4 @@ A website served or opened by the product will connect the browser to a coding I
 - Page content runs in isolated web contents, never with Node privileges.
 - The preload bridge stays small and allowlisted.
 - Model calls, local inference, and IDE connections stay in the main process or a dedicated helper, behind IPC.
-- Secrets for hosted providers stay on disk in the user profile, not in the renderer.
+- Secrets for hosted providers stay on disk in the user profile, not in the renderer or the repository.
