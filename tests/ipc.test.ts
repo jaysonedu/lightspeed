@@ -26,5 +26,6 @@ describe('ipc channels', () => {
     expect(IPC_CHANNELS.sendAssistantMessage).toBe('assistant:send')
     expect(IPC_CHANNELS.cancelAssistant).toBe('assistant:cancel')
     expect(IPC_CHANNELS.assistantEvent).toBe('assistant:event')
+    expect(IPC_CHANNELS.previewAssistantContext).toBe('assistant:preview-context')
   })
 })

@@ -69,4 +69,35 @@ describe('assistant chat session', () => {
     expect(provider.lastRequest?.model).toBe('mistral')
     expect(session.getSnapshot().models).toContain('mistral')
   })
+
+  it('sends collected page context to the provider', async () => {
+    const { provider, session } = createSession()
+    const snapshot = await session.send('What is on this page?', {
+      page: {
+        url: 'https://example.com/',
+        title: 'Example',
+        selectedText: 'chosen',
+        visibleText: 'Hello from the page',
+        empty: false,
+        truncated: false,
+        error: null
+      },
+      chrome: {
+        id: 'address-input',
+        label: 'Address bar',
+        role: 'textbox',
+        value: 'https://example.com/'
+      },
+      preview:
+        'Chrome control\nLabel: Address bar\nRole: textbox\nValue: https://example.com/\nCurrent page\nTitle: Example\nURL: https://example.com/\nSelected text: chosen\nVisible text: Hello from the page'
+    })
+
+    const prompt = provider.lastRequest?.messages[0]?.content ?? ''
+    expect(prompt).toContain('Secrets have been redacted.')
+    expect(prompt).toContain('Hello from the page')
+    expect(prompt).toContain('Address bar')
+    expect(prompt).toContain('What is on this page?')
+    expect(snapshot.messages[0]?.content).toContain('Hello from the page')
+  })
 })
+

@@ -1,6 +1,6 @@
 # Lightspeed
 
-Lightspeed is a desktop browser with a built-in AI assistant. The current tree ships an Electron shell with tabs, navigation, real page rendering, and a chat panel. The assistant can use a local OpenAI-compatible model such as Ollama, or a hosted provider configured on the machine. Page context capture and the coding IDE connection are later changes.
+Lightspeed is a desktop browser with a built-in AI assistant. The current tree ships an Electron shell with tabs, navigation, real page rendering, a chat panel, and explicit page or chrome context for the assistant. The assistant can use a local OpenAI-compatible model such as Ollama, or a hosted provider configured on the machine. The coding IDE connection is a later change.
 
 ## Stack
 
@@ -27,6 +27,8 @@ npm run dev
 
 Use the tab strip to open, switch, and close tabs. Type a hostname, URL, or search query in the address bar. The assistant panel chats with the local model by default. Open Settings to point at another local endpoint or to add a hosted key. Keys stay in the user profile, not in the repository.
 
+Ask about page attaches the current title, URL, selection, and visible text. Right-click a chrome control, or focus it and press Shift+F10, to ask about that control. The assistant panel shows the redacted context before it is sent. Password fields and secret-looking values are removed from that snapshot.
+
 Copy `.env.example` if you prefer environment overrides.
 
 Other useful commands:
@@ -51,4 +53,4 @@ docs/             Architecture notes
 
 ## Roadmap
 
-The architecture note in [docs/architecture.md](docs/architecture.md) describes the later pieces: page and UI context for the assistant, and a website connection to a coding IDE.
+The architecture note in [docs/architecture.md](docs/architecture.md) describes page and chrome context, and the later website connection to a coding IDE.
