@@ -1,6 +1,6 @@
 # Architecture
 
-Lightspeed is a desktop browser shell that hosts page content, an assistant panel, and a later website bridge to a coding IDE. The current tree implements the shell, tabs, navigation, isolated page rendering, a working assistant chat, and explicit page or chrome context for that assistant.
+Lightspeed is a desktop browser shell that hosts page content, an assistant panel, and a website bridge to a coding IDE. The current tree implements the shell, tabs, navigation, isolated page rendering, a working assistant chat, explicit page or chrome context, and the local IDE bridge.
 
 ## Current shell
 
@@ -24,13 +24,11 @@ The default provider is a local OpenAI-compatible endpoint, which is enough to u
 
 Context is collected only after an explicit action: Ask about page, or Ask the assistant about this on a chrome control. The main process reads the active tab through the tab host, redacts password fields and secret-looking values, applies size limits, and returns a preview. The chrome shows that preview before the next message is sent. On send, the main process collects the same context again so the renderer cannot inject an unredacted payload.
 
-A failed or cross-origin page read becomes an error in the preview. An empty page is reported as having no visible text. The coding IDE connection is not part of this change.
+A failed or cross-origin page read becomes an error in the preview. An empty page is reported as having no visible text.
 
-## Later pieces
+## Coding IDE connection
 
-### Coding IDE connection
-
-A website served or opened by the product will connect the browser to a coding IDE. That bridge will let the assistant and the IDE share workspace context without giving pages direct access to the desktop process.
+Connect starts a loopback HTTP bridge and opens the companion page at `/ide`. The IDE or companion page completes a documented handshake with a runtime pairing token, then uses a session token. The browser can send redacted page context and the last assistant reply. The IDE can post workspace context back. Bad tokens, disconnects, pairing timeouts, session timeouts, and request timeouts are rejected. The handshake is documented in [ide-bridge.md](ide-bridge.md).
 
 ## Boundaries
 

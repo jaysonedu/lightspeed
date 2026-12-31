@@ -209,7 +209,7 @@ input {
 
 .assistant-rail {
   display: grid;
-  grid-template-rows: auto auto auto 1fr auto;
+  grid-template-rows: auto auto auto auto 1fr auto;
   gap: 12px;
   padding: 16px;
   background: var(--surface-raised);
@@ -427,4 +427,58 @@ input {
 
 #ask-page {
   white-space: nowrap;
+}
+
+.ide-panel {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #141b23;
+}
+
+.ide-panel-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ide-panel h3 {
+  margin: 0 0 4px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ide-panel p,
+.ide-detail,
+.ide-token {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.ide-token {
+  color: var(--text);
+  word-break: break-all;
+}
+
+.ide-panel-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.ide-context {
+  margin: 0;
+  max-height: 120px;
+  overflow: auto;
+  padding: 8px;
+  border-radius: 8px;
+  background: #10161d;
+  color: var(--text);
+  white-space: pre-wrap;
+  font-size: 12px;
+  line-height: 1.45;
 }

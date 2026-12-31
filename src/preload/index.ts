@@ -3,6 +3,7 @@ import type { LightspeedApi } from '../shared/api'
 import type { AssistantEvent } from '../shared/assistant'
 import type { BrowserSnapshot } from '../shared/browser'
 import type { ContextRequest, SendAssistantPayload } from '../shared/context'
+import type { IdePublicState } from '../shared/ide'
 import { IPC_CHANNELS } from '../shared/ipc'
 
 const api: LightspeedApi = {
@@ -39,6 +40,19 @@ const api: LightspeedApi = {
     ipcRenderer.on(IPC_CHANNELS.assistantEvent, wrapped)
     return () => {
       ipcRenderer.removeListener(IPC_CHANNELS.assistantEvent, wrapped)
+    }
+  },
+  getIdeState: () => ipcRenderer.invoke(IPC_CHANNELS.getIdeState),
+  connectIde: () => ipcRenderer.invoke(IPC_CHANNELS.connectIde),
+  disconnectIde: () => ipcRenderer.invoke(IPC_CHANNELS.disconnectIde),
+  sendIdeContext: () => ipcRenderer.invoke(IPC_CHANNELS.sendIdeContext),
+  onIdeState: (listener) => {
+    const wrapped = (_event: unknown, state: IdePublicState): void => {
+      listener(state)
+    }
+    ipcRenderer.on(IPC_CHANNELS.ideState, wrapped)
+    return () => {
+      ipcRenderer.removeListener(IPC_CHANNELS.ideState, wrapped)
     }
   }
 }

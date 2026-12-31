@@ -15,7 +15,12 @@ export const IPC_CHANNELS = {
   sendAssistantMessage: 'assistant:send',
   cancelAssistant: 'assistant:cancel',
   assistantEvent: 'assistant:event',
-  previewAssistantContext: 'assistant:preview-context'
+  previewAssistantContext: 'assistant:preview-context',
+  getIdeState: 'ide:get-state',
+  connectIde: 'ide:connect',
+  disconnectIde: 'ide:disconnect',
+  sendIdeContext: 'ide:send-context',
+  ideState: 'ide:state'
 } as const
 
 export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS]
