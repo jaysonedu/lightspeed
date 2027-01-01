@@ -56,6 +56,15 @@ Ask about page attaches the current title, URL, selection, and visible text. Rig
 
 An IDE or its web UI can use the same local routes. The handshake, session token, and failure codes are documented in [docs/ide-bridge.md](docs/ide-bridge.md). Pairing tokens and session tokens are created at runtime and are not stored in the repository.
 
+## Windows package
+
+```powershell
+npm install
+npm run package
+```
+
+`npm run package` builds the app and writes an unsigned Windows installer to `release/Lightspeed-Setup-0.1.0.exe`. The unpacked app is `release/win-unpacked/Lightspeed.exe`. If that unpacked folder is locked, the command writes a fresh unpacked app under `release/` and still copies the installer to the same path. This machine has no code-signing certificate configured, so the package is not signed. Windows may warn before the installer or the app opens. The package is not published as a GitHub release. CI builds the same installer on Windows and keeps it as a workflow artifact.
+
 ## Other commands
 
 ```powershell
@@ -63,6 +72,7 @@ npm run lint
 npm run typecheck
 npm test
 npm run build
+npm run package
 npm run test:window
 npm run test:ide
 npm run test:live-model
