@@ -50,4 +50,12 @@ describe('browser chrome shell', () => {
     expect(html).toContain('data-ask="address"')
     expect(html).toContain('id="ask-menu-action"')
   })
+
+  it('ships history, bookmarks, and downloads controls', () => {
+    expect(html).toContain('id="open-history"')
+    expect(html).toContain('id="open-bookmarks"')
+    expect(html).toContain('id="open-downloads"')
+    expect(html).toContain('id="downloads-panel"')
+    expect(html).toContain('id="status-download"')
+  })
 })

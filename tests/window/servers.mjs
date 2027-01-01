@@ -29,6 +29,40 @@ export async function startPageServer() {
       response.end(`<!doctype html><html><head><title>Second Page</title></head><body><p>Second page body</p></body></html>`)
       return
     }
+    if (url.pathname === '/files/report.txt') {
+      const body = 'Lightspeed download report\n'
+      response.writeHead(200, {
+        'content-type': 'text/plain; charset=utf-8',
+        'content-disposition': 'attachment; filename="report.txt"',
+        'content-length': Buffer.byteLength(body)
+      })
+      response.end(body)
+      return
+    }
+    if (url.pathname === '/files/slow.bin') {
+      const chunks = 12
+      const chunk = Buffer.alloc(2048, 7)
+      response.writeHead(200, {
+        'content-type': 'application/octet-stream',
+        'content-disposition': 'attachment; filename="slow.bin"',
+        'content-length': chunks * chunk.length
+      })
+      let sent = 0
+      const timer = setInterval(() => {
+        if (response.destroyed) {
+          clearInterval(timer)
+          return
+        }
+        response.write(chunk)
+        sent += 1
+        if (sent >= chunks) {
+          clearInterval(timer)
+          response.end()
+        }
+      }, 180)
+      request.on('close', () => clearInterval(timer))
+      return
+    }
     response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' })
     response.end(`<!doctype html>
 <html>
