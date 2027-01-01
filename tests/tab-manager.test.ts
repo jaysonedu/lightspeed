@@ -126,6 +126,26 @@ describe('tab manager navigation', () => {
     expect(blocked.snapshot.tabs[0]?.url).toBe('https://example.com/')
   })
 
+  it('keeps history when a new tab is navigated before its first load finishes', async () => {
+    const { host, manager } = await openHome()
+    host.holdLoads()
+    const creating = manager.createTab()
+    await Promise.resolve()
+    const snapshot = manager.getSnapshot()
+    const tabId = snapshot.activeTabId
+    if (!tabId || snapshot.tabs.length !== 2) {
+      throw new Error('Expected the new tab')
+    }
+    const navigating = manager.navigate(tabId, 'https://example.com/')
+    host.releaseLoads()
+    await creating
+    const navigated = await navigating
+
+    expect(navigated.ok).toBe(true)
+    expect(navigated.snapshot.tabs.find((tab) => tab.id === tabId)?.url).toBe('https://example.com/')
+    expect(navigated.snapshot.tabs.find((tab) => tab.id === tabId)?.canGoBack).toBe(true)
+  })
+
   it('records a load failure on the tab', async () => {
     const { host, manager, tabId } = await openHome()
     host.failNextLoad(tabId, 'ERR_NAME_NOT_RESOLVED')
