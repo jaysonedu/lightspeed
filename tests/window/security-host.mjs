@@ -1,8 +1,9 @@
-// Starts the built app in a test profile with controllable secure storage.
+// Starts the built app in a test profile with controllable secure storage,
+// file opening, and confirmation dialogs.
 import { createCipheriv, createDecipheriv, createHash } from 'node:crypto'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { app, safeStorage } from 'electron'
+import { app, dialog, safeStorage, shell } from 'electron'
 
 app.setPath('userData', process.env.LIGHTSPEED_TEST_PROFILE)
 
@@ -26,7 +27,30 @@ if (mode === 'unavailable') {
   }
 }
 
+// Tests never hand a file to the operating system.
+const shellLog = { opened: [], shown: [], dialogs: [] }
+let dialogAnswer = 'Cancel'
+shell.openPath = async (path) => {
+  shellLog.opened.push(path)
+  return ''
+}
+shell.openExternal = async () => undefined
+shell.showItemInFolder = (path) => {
+  shellLog.shown.push(path)
+}
+dialog.showMessageBox = async (...args) => {
+  const options = args.at(-1)
+  shellLog.dialogs.push(options)
+  const response = options.buttons.indexOf(dialogAnswer)
+  return { response: response < 0 ? options.cancelId : response, checkboxChecked: false }
+}
+
 const handlers = {
+  shellLog: () => shellLog,
+  answer(label) {
+    dialogAnswer = label
+    return true
+  },
   async storage() {
     const available = await safeStorage.isAsyncEncryptionAvailable()
     const backend = process.platform === 'linux' ? safeStorage.getSelectedStorageBackend() : process.platform
