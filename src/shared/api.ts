@@ -7,6 +7,7 @@ import type {
 import type { BrowserResult, BrowserSnapshot, ViewportBounds } from './browser'
 import type { AssistantContext, ContextRequest, SendAssistantPayload } from './context'
 import type { IdePublicState } from './ide'
+import type { BookmarkEntry, HistoryEntry, LibraryResult, LibrarySnapshot } from './library'
 
 export type LightspeedApi = {
   getAppInfo: () => Promise<AppInfo>
@@ -31,4 +32,12 @@ export type LightspeedApi = {
   disconnectIde: () => Promise<IdePublicState>
   sendIdeContext: () => Promise<IdePublicState>
   onIdeState: (listener: (state: IdePublicState) => void) => () => void
+  getLibraryState: () => Promise<LibrarySnapshot>
+  searchHistory: (query: string) => Promise<HistoryEntry[]>
+  searchBookmarks: (query: string) => Promise<BookmarkEntry[]>
+  clearHistory: () => Promise<LibraryResult>
+  addBookmark: (title: string, url: string) => Promise<LibraryResult>
+  removeBookmark: (id: string) => Promise<LibraryResult>
+  openLibraryEntry: (kind: 'history' | 'bookmark', id: string) => Promise<{ ok: boolean; error?: string; url: string | null }>
+  onLibraryState: (listener: (snapshot: LibrarySnapshot) => void) => () => void
 }

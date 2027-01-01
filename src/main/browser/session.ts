@@ -1,5 +1,7 @@
 import type { BrowserWindow } from 'electron'
 import { HOME_URL } from '../../shared/browser'
+import { getLibraryStore, publishLibrary } from '../library/register-ipc'
+import { VisitRecorder } from '../library/visits'
 import { ElectronTabHost } from './electron-tab-host'
 import { fallbackViewport, normalizeViewport } from './layout'
 import { TabManager } from './tab-manager'
@@ -24,7 +26,13 @@ export async function createBrowserSession(window: BrowserWindow): Promise<Brows
     }
   }
 
-  manager.onChange(publish)
+  const visits = new VisitRecorder(getLibraryStore())
+  manager.onChange(() => {
+    publish()
+    if (visits.observe(manager.getSnapshot())) {
+      publishLibrary(window)
+    }
+  })
 
   window.on('resize', () => {
     const [nextWidth, nextHeight] = window.getContentSize()
@@ -39,5 +47,6 @@ export async function createBrowserSession(window: BrowserWindow): Promise<Brows
 
   await manager.createTab(HOME_URL)
   publish()
+  visits.observe(manager.getSnapshot())
   return { manager, window }
 }

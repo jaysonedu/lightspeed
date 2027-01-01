@@ -20,7 +20,15 @@ export const IPC_CHANNELS = {
   connectIde: 'ide:connect',
   disconnectIde: 'ide:disconnect',
   sendIdeContext: 'ide:send-context',
-  ideState: 'ide:state'
+  ideState: 'ide:state',
+  getLibraryState: 'library:get-state',
+  searchHistory: 'library:search-history',
+  searchBookmarks: 'library:search-bookmarks',
+  clearHistory: 'library:clear-history',
+  addBookmark: 'library:add-bookmark',
+  removeBookmark: 'library:remove-bookmark',
+  openLibraryEntry: 'library:open-entry',
+  libraryState: 'library:state'
 } as const
 
 export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS]
