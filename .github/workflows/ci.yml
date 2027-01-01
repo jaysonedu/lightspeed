@@ -37,6 +37,11 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y xvfb libgtk-3-0 libnotify4 libnss3 libxss1 libasound2t64 libxtst6 xdg-utils libgbm1
+      - name: Prepare the Electron sandbox
+        run: |
+          node -e "console.log(require('electron'))"
+          sudo chown root:root node_modules/electron/dist/chrome-sandbox
+          sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
       - name: Window tests
         run: xvfb-run -a npm run test:window
       - name: Optional live model check
