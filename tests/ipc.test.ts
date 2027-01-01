@@ -29,6 +29,15 @@ describe('ipc channels', () => {
     expect(IPC_CHANNELS.previewAssistantContext).toBe('assistant:preview-context')
   })
 
+  it('exposes history and bookmark channels', () => {
+    expect(IPC_CHANNELS.getLibraryState).toBe('library:get-state')
+    expect(IPC_CHANNELS.searchHistory).toBe('library:search-history')
+    expect(IPC_CHANNELS.clearHistory).toBe('library:clear-history')
+    expect(IPC_CHANNELS.addBookmark).toBe('library:add-bookmark')
+    expect(IPC_CHANNELS.removeBookmark).toBe('library:remove-bookmark')
+    expect(IPC_CHANNELS.libraryState).toBe('library:state')
+  })
+
   it('exposes IDE bridge channels', () => {
     expect(IPC_CHANNELS.getIdeState).toBe('ide:get-state')
     expect(IPC_CHANNELS.connectIde).toBe('ide:connect')
