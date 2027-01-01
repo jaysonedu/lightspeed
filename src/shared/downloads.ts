@@ -21,6 +21,7 @@ export type DownloadSnapshot = {
 export type DownloadActionResult = {
   ok: boolean
   error?: string
+  declined?: boolean
   snapshot: DownloadSnapshot
 }
 
