@@ -16,6 +16,7 @@ export function listen(server) {
 
 export function closeServer(server) {
   return new Promise((resolve, reject) => {
+    server.closeAllConnections?.()
     server.close((error) => (error ? reject(error) : resolve()))
   })
 }

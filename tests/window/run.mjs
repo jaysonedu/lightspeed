@@ -6,6 +6,31 @@ import { createRequire } from 'node:module'
 import { connectTarget, evaluate, listTargets, waitFor } from './cdp.mjs'
 import { freePort, startFakeModelServer, startPageServer } from './servers.mjs'
 
+async function stopChild(child) {
+  if (!child?.pid) {
+    return
+  }
+  if (process.platform === 'win32') {
+    await new Promise((resolve) => {
+      const killer = spawn('taskkill', ['/pid', String(child.pid), '/t', '/f'], { stdio: 'ignore' })
+      killer.on('exit', resolve)
+      killer.on('error', resolve)
+    })
+  } else {
+    try {
+      process.kill(-child.pid, 'SIGKILL')
+    } catch {
+      child.kill('SIGKILL')
+    }
+  }
+  child.stdout?.destroy()
+  child.stderr?.destroy()
+  await Promise.race([
+    new Promise((resolve) => child.once('exit', resolve)),
+    new Promise((resolve) => setTimeout(resolve, 2000))
+  ])
+}
+
 const require = createRequire(import.meta.url)
 const electronPath = require('electron')
 const root = process.cwd()
@@ -79,9 +104,16 @@ async function run() {
   const userData = mkdtempSync(join(tmpdir(), 'lightspeed-window-'))
   const child = spawn(
     electronPath,
-    ['.', `--user-data-dir=${userData}`, `--remote-debugging-port=${debugPort}`],
+    [
+      '.',
+      `--user-data-dir=${userData}`,
+      `--remote-debugging-port=${debugPort}`,
+      '--disable-gpu',
+      '--disable-dev-shm-usage'
+    ],
     {
       cwd: root,
+      detached: process.platform !== 'win32',
       env: {
         ...process.env,
         LIGHTSPEED_PROVIDER: 'local',
@@ -91,6 +123,10 @@ async function run() {
       stdio: ['ignore', 'pipe', 'pipe']
     }
   )
+  const watchdog = setTimeout(() => {
+    console.error('Window tests timed out.')
+    void stopChild(child).finally(() => process.exit(1))
+  }, 90000)
 
   let output = ''
   child.stdout.on('data', (chunk) => {
@@ -187,8 +223,9 @@ async function run() {
       failures.push(output.trim())
     }
   } finally {
+    clearTimeout(watchdog)
     client?.close()
-    child.kill()
+    await stopChild(child)
     await pages.close()
     await model.close()
   }

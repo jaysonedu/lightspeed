@@ -17,7 +17,9 @@ export async function waitFor(check, timeoutMs = 15000, label = 'condition') {
 }
 
 export async function listTargets(port) {
-  const response = await fetch(`http://127.0.0.1:${port}/json/list`)
+  const response = await fetch(`http://127.0.0.1:${port}/json/list`, {
+    signal: AbortSignal.timeout(2000)
+  })
   if (!response.ok) {
     throw new Error(`Chrome DevTools returned ${response.status}.`)
   }
@@ -27,8 +29,18 @@ export async function listTargets(port) {
 export async function connectTarget(webSocketDebuggerUrl) {
   const socket = new WebSocket(webSocketDebuggerUrl)
   await new Promise((resolve, reject) => {
-    socket.addEventListener('open', resolve)
-    socket.addEventListener('error', () => reject(new Error('Could not open the DevTools socket.')))
+    const timer = setTimeout(() => {
+      socket.close()
+      reject(new Error('Timed out opening the DevTools socket.'))
+    }, 5000)
+    socket.addEventListener('open', () => {
+      clearTimeout(timer)
+      resolve()
+    })
+    socket.addEventListener('error', () => {
+      clearTimeout(timer)
+      reject(new Error('Could not open the DevTools socket.'))
+    })
   })
 
   let nextId = 0
@@ -36,8 +48,9 @@ export async function connectTarget(webSocketDebuggerUrl) {
   socket.addEventListener('message', (event) => {
     const message = JSON.parse(String(event.data))
     if (message.id && pending.has(message.id)) {
-      const { resolve, reject } = pending.get(message.id)
+      const { resolve, reject, timer } = pending.get(message.id)
       pending.delete(message.id)
+      clearTimeout(timer)
       if (message.error) {
         reject(new Error(message.error.message || 'DevTools command failed.'))
         return
@@ -45,13 +58,24 @@ export async function connectTarget(webSocketDebuggerUrl) {
       resolve(message.result)
     }
   })
+  socket.addEventListener('close', () => {
+    for (const waiter of pending.values()) {
+      clearTimeout(waiter.timer)
+      waiter.reject(new Error('The DevTools socket closed.'))
+    }
+    pending.clear()
+  })
 
   return {
     send(method, params = {}) {
       const id = ++nextId
       socket.send(JSON.stringify({ id, method, params }))
       return new Promise((resolve, reject) => {
-        pending.set(id, { resolve, reject })
+        const timer = setTimeout(() => {
+          pending.delete(id)
+          reject(new Error(`DevTools command ${method} timed out.`))
+        }, 10000)
+        pending.set(id, { resolve, reject, timer })
       })
     },
     close() {
