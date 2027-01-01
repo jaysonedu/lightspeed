@@ -23,12 +23,21 @@ import {
   renderLibrary,
   type LibraryView
 } from './library'
+import {
+  getDownloadElements,
+  hideDownloads,
+  renderDownloads,
+  renderDownloadStatus
+} from './downloads'
 import { shouldRecordVisit, type LibrarySnapshot } from '../../shared/library'
+import type { DownloadSnapshot } from '../../shared/downloads'
 import './styles.css'
 
 let currentSnapshot: BrowserSnapshot = { tabs: [], activeTabId: null }
 let currentLibrary: LibrarySnapshot = { history: [], bookmarks: [] }
+let currentDownloads: DownloadSnapshot = { downloads: [] }
 let libraryView: LibraryView | null = null
+let downloadsOpen = false
 
 async function hydrateStatusBar(): Promise<void> {
   const nameEl = document.getElementById('status-app')
@@ -79,6 +88,7 @@ async function refreshLibraryView(api: NonNullable<Window['lightspeed']>): Promi
 }
 
 async function openLibraryView(api: NonNullable<Window['lightspeed']>, view: LibraryView): Promise<void> {
+  closeDownloadsView(false)
   libraryView = view
   const elements = getLibraryElements()
   elements.search.value = ''
@@ -89,7 +99,35 @@ function closeLibraryView(): void {
   libraryView = null
   const elements = getLibraryElements()
   hideLibrary(elements)
+  if (!downloadsOpen) {
+    reportViewport(elements.pageSurface)
+  }
+}
+
+function openDownloadsView(): void {
+  closeLibraryView()
+  downloadsOpen = true
+  const elements = getDownloadElements()
+  renderDownloads(elements, currentDownloads)
   reportViewport(elements.pageSurface)
+}
+
+function closeDownloadsView(restoreViewport = true): void {
+  downloadsOpen = false
+  const elements = getDownloadElements()
+  hideDownloads(elements)
+  if (restoreViewport && !libraryView) {
+    reportViewport(elements.pageSurface)
+  }
+}
+
+function applyDownloads(snapshot: DownloadSnapshot): void {
+  currentDownloads = snapshot
+  const elements = getDownloadElements()
+  renderDownloadStatus(elements, snapshot)
+  if (downloadsOpen) {
+    renderDownloads(elements, snapshot)
+  }
 }
 
 async function runCommand(command: () => Promise<BrowserResult>): Promise<void> {
@@ -182,6 +220,7 @@ async function startChrome(): Promise<void> {
   startContextAsk(api)
   await startIde(api)
   await startLibrary(api)
+  await startDownloads(api)
 
   window.addEventListener('resize', syncViewport)
   new ResizeObserver(syncViewport).observe(elements.pageSurface)
@@ -209,6 +248,14 @@ async function startChrome(): Promise<void> {
       const tab = activeTab(currentSnapshot)
       if (tab) {
         void runCommand(() => api.reload(tab.id))
+      }
+    }
+    if ((event.ctrlKey || event.metaKey) && key === 'j') {
+      event.preventDefault()
+      if (downloadsOpen) {
+        closeDownloadsView()
+      } else {
+        openDownloadsView()
       }
     }
     if (event.altKey && event.key === 'ArrowLeft') {
@@ -513,6 +560,73 @@ async function startLibrary(api: NonNullable<Window['lightspeed']>): Promise<voi
       closeLibraryView()
       void runCommand(() => api.navigate(tab.id, result.url ?? ''))
     })
+  })
+}
+
+async function startDownloads(api: NonNullable<Window['lightspeed']>): Promise<void> {
+  const elements = getDownloadElements()
+  applyDownloads(await api.getDownloadState())
+  api.onDownloadState((snapshot) => {
+    applyDownloads(snapshot)
+  })
+
+  elements.open.addEventListener('click', () => {
+    if (downloadsOpen) {
+      closeDownloadsView()
+      return
+    }
+    openDownloadsView()
+  })
+  elements.close.addEventListener('click', () => {
+    closeDownloadsView()
+  })
+  elements.clear.addEventListener('click', () => {
+    void api.clearDownloads().then((result) => {
+      applyDownloads(result.snapshot)
+      if (!result.ok && result.error) {
+        const status = document.getElementById('status-page')
+        if (status) {
+          status.textContent = result.error
+        }
+      }
+    })
+  })
+  elements.status.addEventListener('click', () => {
+    openDownloadsView()
+  })
+  elements.list.addEventListener('click', (event) => {
+    const target = event.target
+    if (!(target instanceof HTMLElement)) {
+      return
+    }
+    const cancel = target.closest('[data-cancel-download]')
+    if (cancel instanceof HTMLElement && cancel.dataset.cancelDownload) {
+      void api.cancelDownload(cancel.dataset.cancelDownload).then((result) => {
+        applyDownloads(result.snapshot)
+      })
+      return
+    }
+    const open = target.closest('[data-open-download]')
+    if (open instanceof HTMLElement && open.dataset.openDownload) {
+      void api.openDownload(open.dataset.openDownload).then((result) => {
+        applyDownloads(result.snapshot)
+        const status = document.getElementById('status-page')
+        if (status) {
+          status.textContent = result.ok ? 'Opened the downloaded file.' : result.error ?? 'The download could not be opened.'
+        }
+      })
+      return
+    }
+    const show = target.closest('[data-show-download]')
+    if (show instanceof HTMLElement && show.dataset.showDownload) {
+      void api.showDownload(show.dataset.showDownload).then((result) => {
+        applyDownloads(result.snapshot)
+        const status = document.getElementById('status-page')
+        if (status) {
+          status.textContent = result.ok ? 'Showing the downloaded file in its folder.' : result.error ?? 'The download folder could not be opened.'
+        }
+      })
+    }
   })
 }
 

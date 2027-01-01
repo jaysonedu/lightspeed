@@ -60,6 +60,10 @@ An IDE or its web UI can use the same local routes. The handshake, session token
 
 History records each finished http or https visit with the page title, URL, and time. Open **History** to search, reopen, or clear those visits. Use the star button to bookmark the current page, then open **Bookmarks** to search, reopen, or remove a saved page. Both lists stay in the local user profile. Secret-looking query values are redacted in those lists and in assistant screen context.
 
+## Downloads
+
+When a page starts a download, Lightspeed saves the file and shows progress in the status bar and in **Downloads**. Open a finished file, show it in its folder, or cancel a download that is still in progress. The download list stays in the local user profile. **Clear finished** removes completed, cancelled, and interrupted items from that list and leaves the files on disk. Secret-looking query values are redacted in the downloads view and in assistant screen context. Files are saved under the system Downloads folder, in `Lightspeed`, unless `LIGHTSPEED_DOWNLOAD_DIR` is set.
+
 ## Windows package
 
 ```powershell
@@ -80,15 +84,16 @@ npm run package
 npm run test:window
 npm run test:ide
 npm run test:library
+npm run test:downloads
 npm run test:live-model
 ```
 
-`npm run test:window`, `npm run test:ide`, and `npm run test:library` need a build first. The window tests launch the real desktop window, drive tabs, navigation, and the assistant panel, and talk to a fake local model. The IDE page checks open the companion page in that window and cover the handshake, page context, the assistant reply, IDE context, bad tokens, and disconnect. The library window tests cover empty history and bookmarks, search, reopen, clear, and redacted screen context. `npm run test:live-model` checks a local open-source model when one is already running and skips cleanly when none is installed.
+`npm run test:window`, `npm run test:ide`, `npm run test:library`, and `npm run test:downloads` need a build first. The window tests launch the real desktop window, drive tabs, navigation, and the assistant panel, and talk to a fake local model. The IDE page checks open the companion page in that window and cover the handshake, page context, the assistant reply, IDE context, bad tokens, and disconnect. The library window tests cover empty history and bookmarks, search, reopen, clear, and redacted screen context. The download window tests cover an empty list, progress, cancel, open, show in folder, and clearing finished items without deleting files. `npm run test:live-model` checks a local open-source model when one is already running and skips cleanly when none is installed.
 
 ## Project layout
 
 ```
-src/main/         Electron main process, tabs, assistant, history, bookmarks, and IDE bridge
+src/main/         Electron main process, tabs, assistant, history, bookmarks, downloads, and IDE bridge
 src/preload/      Isolated bridge from the chrome to the main process
 src/renderer/     Browser chrome and assistant UI
 src/shared/       App identity, URL handling, IPC channels, and security defaults
@@ -98,4 +103,4 @@ docs/             Architecture notes and the IDE bridge protocol
 
 ## Architecture
 
-The architecture note in [docs/architecture.md](docs/architecture.md) describes the shell, assistant, page context, and IDE bridge.
+The architecture note in [docs/architecture.md](docs/architecture.md) describes the shell, assistant, page context, downloads, and IDE bridge.

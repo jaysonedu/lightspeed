@@ -7,6 +7,7 @@ import type {
 import type { BrowserResult, BrowserSnapshot, ViewportBounds } from './browser'
 import type { AssistantContext, ContextRequest, SendAssistantPayload } from './context'
 import type { IdePublicState } from './ide'
+import type { DownloadActionResult, DownloadSnapshot } from './downloads'
 import type { BookmarkEntry, HistoryEntry, LibraryResult, LibrarySnapshot } from './library'
 
 export type LightspeedApi = {
@@ -40,4 +41,10 @@ export type LightspeedApi = {
   removeBookmark: (id: string) => Promise<LibraryResult>
   openLibraryEntry: (kind: 'history' | 'bookmark', id: string) => Promise<{ ok: boolean; error?: string; url: string | null }>
   onLibraryState: (listener: (snapshot: LibrarySnapshot) => void) => () => void
+  getDownloadState: () => Promise<DownloadSnapshot>
+  cancelDownload: (id: string) => Promise<DownloadActionResult>
+  clearDownloads: () => Promise<DownloadActionResult>
+  openDownload: (id: string) => Promise<DownloadActionResult>
+  showDownload: (id: string) => Promise<DownloadActionResult>
+  onDownloadState: (listener: (snapshot: DownloadSnapshot) => void) => () => void
 }

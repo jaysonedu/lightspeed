@@ -38,6 +38,15 @@ describe('ipc channels', () => {
     expect(IPC_CHANNELS.libraryState).toBe('library:state')
   })
 
+  it('exposes download channels', () => {
+    expect(IPC_CHANNELS.getDownloadState).toBe('downloads:get-state')
+    expect(IPC_CHANNELS.cancelDownload).toBe('downloads:cancel')
+    expect(IPC_CHANNELS.clearDownloads).toBe('downloads:clear')
+    expect(IPC_CHANNELS.openDownload).toBe('downloads:open')
+    expect(IPC_CHANNELS.showDownload).toBe('downloads:show')
+    expect(IPC_CHANNELS.downloadState).toBe('downloads:state')
+  })
+
   it('exposes IDE bridge channels', () => {
     expect(IPC_CHANNELS.getIdeState).toBe('ide:get-state')
     expect(IPC_CHANNELS.connectIde).toBe('ide:connect')

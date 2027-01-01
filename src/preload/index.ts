@@ -4,6 +4,7 @@ import type { AssistantEvent } from '../shared/assistant'
 import type { BrowserSnapshot } from '../shared/browser'
 import type { ContextRequest, SendAssistantPayload } from '../shared/context'
 import type { IdePublicState } from '../shared/ide'
+import type { DownloadSnapshot } from '../shared/downloads'
 import type { LibrarySnapshot } from '../shared/library'
 import { IPC_CHANNELS } from '../shared/ipc'
 
@@ -70,6 +71,20 @@ const api: LightspeedApi = {
     ipcRenderer.on(IPC_CHANNELS.libraryState, wrapped)
     return () => {
       ipcRenderer.removeListener(IPC_CHANNELS.libraryState, wrapped)
+    }
+  },
+  getDownloadState: () => ipcRenderer.invoke(IPC_CHANNELS.getDownloadState),
+  cancelDownload: (id) => ipcRenderer.invoke(IPC_CHANNELS.cancelDownload, id),
+  clearDownloads: () => ipcRenderer.invoke(IPC_CHANNELS.clearDownloads),
+  openDownload: (id) => ipcRenderer.invoke(IPC_CHANNELS.openDownload, id),
+  showDownload: (id) => ipcRenderer.invoke(IPC_CHANNELS.showDownload, id),
+  onDownloadState: (listener) => {
+    const wrapped = (_event: unknown, snapshot: DownloadSnapshot): void => {
+      listener(snapshot)
+    }
+    ipcRenderer.on(IPC_CHANNELS.downloadState, wrapped)
+    return () => {
+      ipcRenderer.removeListener(IPC_CHANNELS.downloadState, wrapped)
     }
   }
 }

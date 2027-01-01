@@ -48,6 +48,8 @@ jobs:
         run: xvfb-run -a npm run test:ide
       - name: History and bookmark window tests
         run: xvfb-run -a npm run test:library
+      - name: Download window tests
+        run: xvfb-run -a npm run test:downloads
       - name: Optional live model check
         run: npm run test:live-model
 

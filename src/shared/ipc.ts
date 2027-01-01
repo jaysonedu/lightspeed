@@ -28,7 +28,13 @@ export const IPC_CHANNELS = {
   addBookmark: 'library:add-bookmark',
   removeBookmark: 'library:remove-bookmark',
   openLibraryEntry: 'library:open-entry',
-  libraryState: 'library:state'
+  libraryState: 'library:state',
+  getDownloadState: 'downloads:get-state',
+  cancelDownload: 'downloads:cancel',
+  clearDownloads: 'downloads:clear',
+  openDownload: 'downloads:open',
+  showDownload: 'downloads:show',
+  downloadState: 'downloads:state'
 } as const
 
 export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS]
