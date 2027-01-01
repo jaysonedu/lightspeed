@@ -616,7 +616,11 @@ async function startDownloads(api: NonNullable<Window['lightspeed']>): Promise<v
         applyDownloads(result.snapshot)
         const status = document.getElementById('status-page')
         if (status) {
-          status.textContent = result.ok ? 'Opened the downloaded file.' : result.error ?? 'The download could not be opened.'
+          status.textContent = result.ok
+            ? 'Opened the downloaded file.'
+            : result.declined
+              ? 'The downloaded file was not opened.'
+              : result.error ?? 'The download could not be opened.'
         }
       })
       return

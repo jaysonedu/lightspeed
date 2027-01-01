@@ -34,6 +34,8 @@ Finished http and https visits are stored in the local user profile with title, 
 
 Page downloads on the default session are saved without a prompt. The chrome shows progress and status, and the Downloads view can open a finished file, show it in its folder, or cancel a download that is still running. The list is stored in the local user profile. Clearing finished downloads removes list entries only. Secret-looking query values are redacted in that view and in assistant screen context.
 
+The main process decides whether opening a download needs confirmation. It checks the listed name and the saved path against a list of Windows, Unix, and macOS executable, script, installer, shortcut, disk image, and macro-enabled types, after normalizing case and trailing dots or spaces. The final extension decides, and names with hidden characters or NTFS stream syntax also count as risky. Executable headers and the Unix execute bit count too. A native dialog defaults to Cancel, and the file is checked again after confirmation. Only regular files inside the download folder can be opened. Show in folder skips this check.
+
 ## Coding IDE connection
 
 Connect starts a loopback HTTP bridge and opens the companion page at `/ide`. The IDE or companion page completes a documented handshake with a runtime pairing token, then uses a session token. The browser can send redacted page context and the last assistant reply. The IDE can post workspace context back. Bad tokens, disconnects, pairing timeouts, session timeouts, and request timeouts are rejected. The handshake is documented in [ide-bridge.md](ide-bridge.md). Automated tests cover the shell, assistant, context capture, and bridge without launching Electron or calling a live model.

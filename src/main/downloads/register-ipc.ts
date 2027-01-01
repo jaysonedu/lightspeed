@@ -1,17 +1,44 @@
 import { randomUUID } from 'node:crypto'
 import { existsSync, mkdirSync } from 'node:fs'
 import { basename, join } from 'node:path'
-import { app, ipcMain, session, shell, type BrowserWindow, type DownloadItem } from 'electron'
+import {
+  app,
+  BrowserWindow,
+  dialog,
+  ipcMain,
+  session,
+  shell,
+  type DownloadItem,
+  type MessageBoxOptions
+} from 'electron'
 import type { DownloadActionResult } from '../../shared/downloads'
 import { sanitizeDownloadFilename } from '../../shared/downloads'
 import { IPC_CHANNELS } from '../../shared/ipc'
 import { DownloadManager } from './manager'
+import { DownloadOpener } from './opener'
 import { isInsideDirectory, uniqueDownloadPath } from './paths'
 import { DownloadStore } from './store'
 
 let store: DownloadStore | null = null
 let manager: DownloadManager | null = null
 let downloadDirectory = ''
+let opener: DownloadOpener | null = null
+
+async function confirmRiskyOpen(fileName: string): Promise<boolean> {
+  const options: MessageBoxOptions = {
+    type: 'warning',
+    title: 'Open downloaded file?',
+    message: `Open "${fileName}"?`,
+    detail: 'This type of file can run code or change settings on your computer. Open it only if you trust where it came from.',
+    buttons: ['Cancel', 'Open anyway'],
+    defaultId: 0,
+    cancelId: 0,
+    noLink: true
+  }
+  const parent = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0]
+  const { response } = parent ? await dialog.showMessageBox(parent, options) : await dialog.showMessageBox(options)
+  return response === 1
+}
 const reservedPaths = new Set<string>()
 
 function requireStore(): DownloadStore {
@@ -89,6 +116,11 @@ export function createDownloadServices(
   mkdirSync(downloadDirectory, { recursive: true })
   store = new DownloadStore(profileDirectory)
   manager = new DownloadManager(store, Date.now, randomUUID)
+  opener = new DownloadOpener({
+    directory: downloadDirectory,
+    confirm: confirmRiskyOpen,
+    open: (path) => shell.openPath(path)
+  })
 }
 
 export function registerDownloadIpc(getWindows: () => BrowserWindow[]): void {
@@ -120,14 +152,12 @@ export function registerDownloadIpc(getWindows: () => BrowserWindow[]): void {
   ipcMain.handle(IPC_CHANNELS.openDownload, async (_event, id: unknown) => {
     try {
       const entry = typeof id === 'string' ? requireStore().find(id) : null
-      if (!entry || entry.state !== 'completed' || !isInsideDirectory(downloadDirectory, entry.savePath)) {
-        throw new Error('That download is not ready to open.')
+      if (!opener) {
+        throw new Error('Downloads are not ready.')
       }
-      const error = await shell.openPath(entry.savePath)
-      if (error) {
-        throw new Error(error)
-      }
-      return { ok: true, snapshot: requireStore().getSnapshot() }
+      const opened = await opener.open(entry)
+      const snapshot = requireStore().getSnapshot()
+      return opened ? { ok: true, snapshot } : { ok: false, declined: true, snapshot }
     } catch (error) {
       return {
         ok: false,
