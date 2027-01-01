@@ -39,11 +39,32 @@
             data-ask-label="Address bar"
           />
         </form>
+        <div class="library-buttons">
+          <button id="bookmark-page" class="icon-button" type="button" title="Bookmark this page" aria-label="Bookmark this page" aria-pressed="false" data-ask="bookmark-page" data-ask-label="Bookmark this page">☆</button>
+          <button id="open-history" class="text-button" type="button" title="History" data-ask="history" data-ask-label="History">History</button>
+          <button id="open-bookmarks" class="text-button" type="button" title="Bookmarks" data-ask="bookmarks" data-ask-label="Bookmarks">Bookmarks</button>
+        </div>
         <button id="ask-page" class="text-button" type="button" title="Ask the assistant about this page">Ask about page</button>
       </header>
 
       <div class="workspace">
         <main class="page-surface" data-region="page-surface" aria-label="Page surface"></main>
+        <section id="library-panel" class="library-panel" hidden aria-label="History and bookmarks">
+          <header class="library-header">
+            <div>
+              <h2 id="library-title">History</h2>
+              <p>Saved on this computer.</p>
+            </div>
+            <div class="library-header-actions">
+              <button id="library-clear" class="text-button" type="button" data-ask="history-clear" data-ask-label="Clear history">Clear history</button>
+              <button id="library-close" class="text-button" type="button" data-ask="library-close" data-ask-label="Close library">Close</button>
+            </div>
+          </header>
+          <label class="sr-only" for="library-search">Search</label>
+          <input id="library-search" class="library-search" type="search" spellcheck="false" autocomplete="off" placeholder="Search history" data-ask="library-search" data-ask-label="Library search" />
+          <p id="library-empty" class="library-empty">No history yet.</p>
+          <div id="library-list" class="library-list"></div>
+        </section>
 
         <aside class="assistant-rail" data-region="assistant-rail" aria-label="Assistant panel">
           <header class="assistant-header">
