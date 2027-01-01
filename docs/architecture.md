@@ -18,7 +18,7 @@ The address bar accepts a full URL, a bare hostname, localhost, or a search quer
 
 The assistant rail is a chat panel. `ChatSession` owns the conversation, streaming state, and cancellation. Providers implement a small interface: list models and stream chat tokens.
 
-The default provider is a local OpenAI-compatible endpoint, which is enough to use the app with an open-source model such as Ollama. A hosted provider can be selected after an API key is saved in the user profile or supplied through the environment. Public assistant state never includes the key. Unit tests use a fake provider and a fake `fetch`, so they do not touch the network.
+The default provider is a local OpenAI-compatible endpoint, which is enough to use the app with an open-source model such as Ollama. A hosted provider can be selected after an API key is saved in the user profile or supplied through the environment. Public assistant state never includes the key. `AssistantConfigStore` writes the key only as ciphertext from Electron `safeStorage`, migrates older plain-text keys, and keeps the key in memory when secure storage is missing. The exact key is scrubbed from context, provider errors, and streamed replies. Unit tests use a fake provider and a fake `fetch`, so they do not touch the network.
 
 ## Page and chrome context
 
@@ -43,4 +43,4 @@ Connect starts a loopback HTTP bridge and opens the companion page at `/ide`. Th
 - Page content runs in isolated web contents, never with Node privileges.
 - The preload bridge stays small and allowlisted.
 - Model calls, local inference, and IDE connections stay in the main process or a dedicated helper, behind IPC.
-- Secrets for hosted providers stay on disk in the user profile, not in the renderer or the repository.
+- Secrets for hosted providers stay encrypted in the user profile, or in memory only, and never in the renderer or the repository.

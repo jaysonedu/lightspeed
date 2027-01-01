@@ -37,7 +37,7 @@ ollama serve
 npm run dev
 ```
 
-Leave the provider on **Local model**. Open Settings only if the endpoint or model name is different. A hosted provider is optional: add a key in Settings or through the environment. Keys stay in the user profile, not in the repository.
+Leave the provider on **Local model**. Open Settings only if the endpoint or model name is different. A hosted provider is optional: add a key in Settings or through the environment. A key saved in Settings is encrypted with the operating system's secure storage before it is written to the user profile, and a plain-text key from an earlier version is migrated on startup. If secure storage is unavailable, such as on Linux without a keyring, the key is kept in memory until Lightspeed closes and is never written in plain text. A key from `LIGHTSPEED_HOSTED_API_KEY` is not saved to disk.
 
 Copy `.env.example` if you prefer environment overrides.
 
@@ -86,10 +86,11 @@ npm run test:ide
 npm run test:library
 npm run test:downloads
 npm run test:layout
+npm run test:secrets
 npm run test:live-model
 ```
 
-`npm run test:window`, `npm run test:ide`, `npm run test:library`, `npm run test:downloads`, and `npm run test:layout` need a build first. The window tests launch the real desktop window, drive tabs, navigation, and the assistant panel, and talk to a fake local model. The IDE page checks open the companion page in that window and cover the handshake, page context, the assistant reply, IDE context, bad tokens, and disconnect. The library window tests cover empty history and bookmarks, search, reopen, clear, and redacted screen context. The download window tests cover an empty list, progress, cancel, open, show in folder, and clearing finished items without deleting files. The layout window tests confirm the chat, input, and Send button stay on screen at the default and minimum window sizes. `npm run test:live-model` checks a local open-source model when one is already running and skips cleanly when none is installed.
+`npm run test:window`, `npm run test:ide`, `npm run test:library`, `npm run test:downloads`, `npm run test:layout`, and `npm run test:secrets` need a build first. The window tests launch the real desktop window, drive tabs, navigation, and the assistant panel, and talk to a fake local model. The IDE page checks open the companion page in that window and cover the handshake, page context, the assistant reply, IDE context, bad tokens, and disconnect. The library window tests cover empty history and bookmarks, search, reopen, clear, and redacted screen context. The download window tests cover an empty list, progress, cancel, open, show in folder, and clearing finished items without deleting files. The layout window tests confirm the chat, input, and Send button stay on screen at the default and minimum window sizes. The secret storage window tests cover key migration, saving, restart, clearing, and leak checks. `npm run test:live-model` checks a local open-source model when one is already running and skips cleanly when none is installed.
 
 ## Project layout
 
