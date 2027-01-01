@@ -43,6 +43,7 @@
           <button id="bookmark-page" class="icon-button" type="button" title="Bookmark this page" aria-label="Bookmark this page" aria-pressed="false" data-ask="bookmark-page" data-ask-label="Bookmark this page">☆</button>
           <button id="open-history" class="text-button" type="button" title="History" data-ask="history" data-ask-label="History">History</button>
           <button id="open-bookmarks" class="text-button" type="button" title="Bookmarks" data-ask="bookmarks" data-ask-label="Bookmarks">Bookmarks</button>
+          <button id="open-downloads" class="text-button" type="button" title="Downloads" data-ask="downloads" data-ask-label="Downloads">Downloads</button>
         </div>
         <button id="ask-page" class="text-button" type="button" title="Ask the assistant about this page">Ask about page</button>
       </header>
@@ -64,6 +65,20 @@
           <input id="library-search" class="library-search" type="search" spellcheck="false" autocomplete="off" placeholder="Search history" data-ask="library-search" data-ask-label="Library search" />
           <p id="library-empty" class="library-empty">No history yet.</p>
           <div id="library-list" class="library-list"></div>
+        </section>
+        <section id="downloads-panel" class="downloads-panel" hidden aria-label="Downloads">
+          <header class="downloads-header">
+            <div>
+              <h2>Downloads</h2>
+              <p>Saved on this computer.</p>
+            </div>
+            <div class="downloads-header-actions">
+              <button id="downloads-clear" class="text-button" type="button" data-ask="downloads-clear" data-ask-label="Clear finished downloads">Clear finished</button>
+              <button id="downloads-close" class="text-button" type="button" data-ask="downloads-close" data-ask-label="Close downloads">Close</button>
+            </div>
+          </header>
+          <p id="downloads-empty" class="downloads-empty">No downloads yet.</p>
+          <div id="downloads-list" class="downloads-list"></div>
         </section>
 
         <aside class="assistant-rail" data-region="assistant-rail" aria-label="Assistant panel">
@@ -149,6 +164,7 @@
       <footer class="status-bar" data-region="status-bar">
         <span id="status-app">Lightspeed</span>
         <span id="status-page">New Tab</span>
+        <span id="status-download" hidden data-ask="download-status" data-ask-label="Download status"></span>
         <span id="status-version">0.1.0</span>
       </footer>
     </div>
