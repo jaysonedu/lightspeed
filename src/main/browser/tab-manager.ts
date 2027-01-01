@@ -15,6 +15,7 @@ export class TabManager {
   private activeTabId: string | null = null
   private viewport: ViewportBounds = { x: 0, y: 0, width: 0, height: 0 }
   private readonly listeners = new Set<(snapshot: BrowserSnapshot) => void>()
+  private readonly chains = new Map<string, Promise<unknown>>()
 
   constructor(private readonly host: TabHost) {}
 
@@ -68,7 +69,7 @@ export class TabManager {
     this.order.push(id)
     handle.setBounds(this.viewport)
     await this.activateTab(id)
-    const loaded = await this.load(id, resolved.url)
+    const loaded = await this.runExclusive(id, () => this.load(id, resolved.url))
     return loaded ? this.ok() : this.fail(this.tabs.get(id)?.snapshot.error ?? 'The page failed to load.')
   }
 
@@ -81,6 +82,7 @@ export class TabManager {
     const index = this.order.indexOf(tabId)
     tab.handle.destroy()
     this.tabs.delete(tabId)
+    this.chains.delete(tabId)
     this.order.splice(index, 1)
 
     if (this.order.length === 0) {
@@ -129,45 +131,53 @@ export class TabManager {
       return this.fail(resolved.error)
     }
 
-    const loaded = await this.load(tabId, resolved.url)
-    return loaded ? this.ok() : this.fail(this.tabs.get(tabId)?.snapshot.error ?? 'The page failed to load.')
+    return this.runExclusive(tabId, async () => {
+      const loaded = await this.load(tabId, resolved.url)
+      return loaded ? this.ok() : this.fail(this.tabs.get(tabId)?.snapshot.error ?? 'The page failed to load.')
+    })
   }
 
   async goBack(tabId: string): Promise<BrowserResult> {
-    const tab = this.tabs.get(tabId)
-    if (!tab) {
-      return this.fail('That tab is no longer open.')
-    }
-    if (!tab.handle.canGoBack()) {
-      return this.fail('This tab has no earlier page.')
-    }
-    tab.handle.goBack()
-    this.refreshHistory(tabId)
-    return this.ok()
+    return this.runExclusive(tabId, async () => {
+      const tab = this.tabs.get(tabId)
+      if (!tab) {
+        return this.fail('That tab is no longer open.')
+      }
+      if (!tab.handle.canGoBack()) {
+        return this.fail('This tab has no earlier page.')
+      }
+      tab.handle.goBack()
+      this.refreshHistory(tabId)
+      return this.ok()
+    })
   }
 
   async goForward(tabId: string): Promise<BrowserResult> {
-    const tab = this.tabs.get(tabId)
-    if (!tab) {
-      return this.fail('That tab is no longer open.')
-    }
-    if (!tab.handle.canGoForward()) {
-      return this.fail('This tab has no later page.')
-    }
-    tab.handle.goForward()
-    this.refreshHistory(tabId)
-    return this.ok()
+    return this.runExclusive(tabId, async () => {
+      const tab = this.tabs.get(tabId)
+      if (!tab) {
+        return this.fail('That tab is no longer open.')
+      }
+      if (!tab.handle.canGoForward()) {
+        return this.fail('This tab has no later page.')
+      }
+      tab.handle.goForward()
+      this.refreshHistory(tabId)
+      return this.ok()
+    })
   }
 
   async reload(tabId: string): Promise<BrowserResult> {
-    const tab = this.tabs.get(tabId)
-    if (!tab) {
-      return this.fail('That tab is no longer open.')
-    }
-    tab.snapshot = { ...tab.snapshot, isLoading: true, error: null }
-    tab.handle.reload()
-    this.emit()
-    return this.ok()
+    return this.runExclusive(tabId, async () => {
+      const tab = this.tabs.get(tabId)
+      if (!tab) {
+        return this.fail('That tab is no longer open.')
+      }
+      tab.snapshot = { ...tab.snapshot, isLoading: true, error: null }
+      tab.handle.reload()
+      this.emit()
+      return this.ok()
+    })
   }
 
   setViewport(bounds: ViewportBounds): void {
@@ -196,6 +206,20 @@ export class TabManager {
     this.order.length = 0
     this.activeTabId = null
     this.listeners.clear()
+    this.chains.clear()
+  }
+
+  private runExclusive<T>(tabId: string, work: () => Promise<T>): Promise<T> {
+    const previous = this.chains.get(tabId) ?? Promise.resolve()
+    const next = previous.then(work, work)
+    this.chains.set(
+      tabId,
+      next.then(
+        () => undefined,
+        () => undefined
+      )
+    )
+    return next
   }
 
   private async load(tabId: string, url: string): Promise<boolean> {

@@ -17,7 +17,9 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "test:window": "node tests/window/run.mjs",
+    "test:live-model": "node tests/window/live-model.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

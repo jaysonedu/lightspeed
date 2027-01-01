@@ -17,6 +17,23 @@ type FakeTab = {
 
 export class FakeTabHost implements TabHost {
   readonly tabs = new Map<string, FakeTab>()
+  private loadHold: Promise<void> | null = null
+  private releaseHold: (() => void) | null = null
+
+  holdLoads(): void {
+    if (this.loadHold) {
+      return
+    }
+    this.loadHold = new Promise((resolve) => {
+      this.releaseHold = resolve
+    })
+  }
+
+  releaseLoads(): void {
+    this.releaseHold?.()
+    this.releaseHold = null
+    this.loadHold = null
+  }
 
   create(id: string, events: TabHostEvents): TabHandle {
     const tab: FakeTab = {
@@ -54,6 +71,12 @@ export class FakeTabHost implements TabHost {
           throw new Error('Tab was destroyed.')
         }
         events.onLoading(true)
+        if (this.loadHold) {
+          await this.loadHold
+        }
+        if (tab.destroyed) {
+          throw new Error('Tab was destroyed.')
+        }
         if (tab.failNextLoad) {
           const error = tab.failNextLoad
           tab.failNextLoad = null
