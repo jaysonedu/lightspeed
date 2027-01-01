@@ -25,6 +25,6 @@ describe('chrome ask actions', () => {
       value: 'https://example.com/'
     })
     expect(snapshotChromeControl(key).type).toBe('password')
-    expect(snapshotChromeControl(key).value).toBe('secret-key')
+    expect(snapshotChromeControl(key).value).toBe('[redacted]')
   })
 })

@@ -13,13 +13,17 @@ import {
 } from './config'
 import type { AssistantContext } from '../../shared/context'
 import { formatContextForPrompt } from '../context/extract'
+import { scrubSecrets } from '../context/redact'
 import type { ChatProvider } from './provider'
 import { isAbortError } from './sse'
 
 export type ChatSessionOptions = {
   config: AssistantConfig
   createProvider: (config: AssistantConfig) => ChatProvider
-  persist?: (config: AssistantConfig) => void
+  persist?: (
+    config: AssistantConfig,
+    update: AssistantSettingsUpdate
+  ) => void | AssistantConfig | Promise<void | AssistantConfig>
 }
 
 export class ChatSession {
@@ -30,10 +34,28 @@ export class ChatSession {
   private error: string | null = null
   private abort: AbortController | null = null
   private readonly listeners = new Set<(event: AssistantEvent) => void>()
+  private readonly knownSecrets = new Set<string>()
+  private pendingUpdate: Promise<unknown> = Promise.resolve()
 
   constructor(private readonly options: ChatSessionOptions) {
     this.config = options.config
+    this.rememberSecret()
     this.models = options.config.model ? [options.config.model] : []
+  }
+
+  // Includes keys replaced during this session, which may still appear elsewhere.
+  getSecrets(): string[] {
+    return [...this.knownSecrets]
+  }
+
+  private rememberSecret(): void {
+    if (this.config.hostedApiKey) {
+      this.knownSecrets.add(this.config.hostedApiKey)
+    }
+  }
+
+  private scrub(text: string): string {
+    return scrubSecrets(text, this.getSecrets())
   }
 
   onEvent(listener: (event: AssistantEvent) => void): () => void {
@@ -69,7 +91,9 @@ export class ChatSession {
         ...this.config,
         model: this.config.model || 'placeholder'
       })
-      const listed = await this.options.createProvider(this.config).listModels()
+      const listed = (await this.options.createProvider(this.config).listModels()).filter(
+        (model) => this.scrub(model) === model
+      )
       this.models = listed.length > 0 ? listed : this.config.model ? [this.config.model] : []
       if (this.config.model && !this.models.includes(this.config.model)) {
         this.models = [this.config.model, ...this.models]
@@ -86,8 +110,14 @@ export class ChatSession {
   }
 
   async updateSettings(update: AssistantSettingsUpdate): Promise<AssistantSnapshot> {
-    this.config = updateConfig(this.config, update)
-    this.options.persist?.(this.config)
+    const apply = async (): Promise<void> => {
+      const next = updateConfig(this.config, update)
+      this.config = (await this.options.persist?.(next, update)) ?? next
+      this.rememberSecret()
+    }
+    const applied = this.pendingUpdate.then(apply)
+    this.pendingUpdate = applied.catch(() => undefined)
+    await applied
     return this.refreshModels()
   }
 
@@ -102,7 +132,9 @@ export class ChatSession {
 
     assertProviderReady(this.config)
 
-    const content = context?.preview ? `${formatContextForPrompt(context)}\n\nQuestion:\n${prompt}` : prompt
+    const content = context?.preview
+      ? `${this.scrub(formatContextForPrompt(context))}\n\nQuestion:\n${prompt}`
+      : prompt
     const userMessage: ChatMessage = { id: randomUUID(), role: 'user', content }
     const assistantMessage: ChatMessage = { id: randomUUID(), role: 'assistant', content: '' }
     this.messages.push(userMessage, assistantMessage)
@@ -112,6 +144,18 @@ export class ChatSession {
     this.emitSnapshot()
 
     const provider = this.options.createProvider(this.config)
+
+    const emitText = (text: string): void => {
+      if (text) {
+        assistantMessage.content += text
+        this.emit({ type: 'token', messageId: assistantMessage.id, text })
+      }
+    }
+    let held = ''
+    const flush = (): void => {
+      emitText(this.scrub(held))
+      held = ''
+    }
 
     try {
       for await (const token of provider.streamChat({
@@ -124,11 +168,16 @@ export class ChatSession {
         if (this.abort.signal.aborted) {
           break
         }
-        assistantMessage.content += token
-        this.emit({ type: 'token', messageId: assistantMessage.id, text: token })
+        held = this.scrub(held + token)
+        // Hold back a tail that could be the start of a key split across chunks.
+        const cut = held.length - this.partialSecretLength(held)
+        emitText(held.slice(0, cut))
+        held = held.slice(cut)
       }
+      flush()
       this.status = 'idle'
     } catch (error) {
+      flush()
       if (isAbortError(error) || this.abort.signal.aborted) {
         this.status = 'idle'
         this.error = null
@@ -137,7 +186,7 @@ export class ChatSession {
         }
       } else {
         this.status = 'error'
-        this.error = error instanceof Error ? error.message : 'The assistant request failed.'
+        this.error = this.scrub(error instanceof Error ? error.message : 'The assistant request failed.')
         if (!assistantMessage.content) {
           assistantMessage.content = this.error
         }
@@ -148,6 +197,19 @@ export class ChatSession {
     }
 
     return this.getSnapshot()
+  }
+
+  private partialSecretLength(text: string): number {
+    let longest = 0
+    for (const secret of this.knownSecrets) {
+      for (let length = Math.min(secret.length - 1, text.length); length > longest; length -= 1) {
+        if (text.endsWith(secret.slice(0, length))) {
+          longest = length
+          break
+        }
+      }
+    }
+    return longest
   }
 
   cancel(): AssistantSnapshot {

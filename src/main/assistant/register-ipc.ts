@@ -1,4 +1,4 @@
-import { app, ipcMain, type BrowserWindow } from 'electron'
+import { app, ipcMain, safeStorage, type BrowserWindow } from 'electron'
 import type { AssistantSettingsUpdate } from '../../shared/assistant'
 import type { ContextRequest, SendAssistantPayload } from '../../shared/context'
 import { IPC_CHANNELS } from '../../shared/ipc'
@@ -6,8 +6,9 @@ import { sessionFor } from '../browser/register-ipc'
 import { collectAssistantContext } from '../context/collect'
 import { sanitizeChromeControl } from '../context/sanitize'
 import { ChatSession } from './chat-session'
-import { loadConfig, saveConfig } from './config'
+import { AssistantConfigStore } from './config'
 import { createProvider } from './registry'
+import { createSecretStorage } from './secret-storage'
 
 let session: ChatSession | null = null
 
@@ -52,19 +53,33 @@ function readSettings(value: unknown): AssistantSettingsUpdate {
   if (!value || typeof value !== 'object') {
     throw new Error('Assistant settings are invalid.')
   }
-  return value as AssistantSettingsUpdate
+  const input = value as Record<string, unknown>
+  const update: AssistantSettingsUpdate = {}
+  if (input.provider === 'local' || input.provider === 'hosted') {
+    update.provider = input.provider
+  }
+  for (const field of ['model', 'localBaseUrl', 'hostedBaseUrl', 'hostedApiKey'] as const) {
+    const text = input[field]
+    if (typeof text === 'string') {
+      update[field] = text
+    }
+  }
+  if (input.clearHostedKey === true) {
+    update.clearHostedKey = true
+  }
+  return update
 }
 
 export function getAssistantSession(): ChatSession {
   return requireSession()
 }
 
-export function createAssistantSession(): ChatSession {
-  const directory = app.getPath('userData')
+export async function createAssistantSession(): Promise<ChatSession> {
+  const store = new AssistantConfigStore(app.getPath('userData'), createSecretStorage(safeStorage))
   session = new ChatSession({
-    config: loadConfig(directory),
+    config: await store.load(),
     createProvider: (config) => createProvider(config),
-    persist: (config) => saveConfig(directory, config)
+    persist: (config, update) => store.save(config, update)
   })
   return session
 }
@@ -88,14 +103,14 @@ export function registerAssistantIpc(getWindows: () => BrowserWindow[]): void {
       ? await collectAssistantContext(sessionFor(event.sender).manager, {
           includePage: message.includePage !== false,
           chrome: message.chrome
-        })
+        }, requireSession().getSecrets())
       : null
     return requireSession().send(message.prompt, context)
   })
 
   ipcMain.handle(IPC_CHANNELS.previewAssistantContext, async (event, request: unknown) => {
     const manager = sessionFor(event.sender).manager
-    return collectAssistantContext(manager, readContextRequest(request))
+    return collectAssistantContext(manager, readContextRequest(request), requireSession().getSecrets())
   })
 
   ipcMain.handle(IPC_CHANNELS.cancelAssistant, () => requireSession().cancel())
