@@ -1,6 +1,6 @@
 # Architecture
 
-Lightspeed is a desktop browser shell that hosts page content, an assistant panel, and a website bridge to a coding IDE. The current tree implements the shell, tabs, navigation, isolated page rendering, a working assistant chat, explicit page or chrome context, and the local IDE bridge.
+Lightspeed is a desktop browser shell that hosts page content, an assistant panel, and a website bridge to a coding IDE. The current tree implements the shell, tabs, navigation, isolated page rendering, a working assistant chat, explicit page or chrome context, history, bookmarks, downloads, and the local IDE bridge.
 
 ## Current shell
 
@@ -29,6 +29,10 @@ A failed or cross-origin page read becomes an error in the preview. An empty pag
 ## History and bookmarks
 
 Finished http and https visits are stored in the local user profile with title, URL, and time. The History view can search, reopen, and clear those visits. Bookmarks can be saved from the current page, listed, reopened, and removed. The new tab page is not recorded. Secret-looking query values are redacted in the history and bookmark lists and when those chrome controls are sent to the assistant.
+
+## Downloads
+
+Page downloads on the default session are saved without a prompt. The chrome shows progress and status, and the Downloads view can open a finished file, show it in its folder, or cancel a download that is still running. The list is stored in the local user profile. Clearing finished downloads removes list entries only. Secret-looking query values are redacted in that view and in assistant screen context.
 
 ## Coding IDE connection
 
