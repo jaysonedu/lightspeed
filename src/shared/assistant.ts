@@ -16,6 +16,8 @@ export type PublicAssistantSettings = {
   localBaseUrl: string
   hostedBaseUrl: string
   hostedConfigured: boolean
+  // True when the key is held in memory only because secure storage is unavailable.
+  hostedKeySessionOnly?: boolean
 }
 
 export type AssistantSnapshot = {
