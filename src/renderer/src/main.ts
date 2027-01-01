@@ -289,6 +289,9 @@ async function startAssistant(api: NonNullable<Window['lightspeed']>): Promise<v
 
   elements.settingsToggle.addEventListener('click', () => {
     elements.settingsForm.hidden = !elements.settingsForm.hidden
+    if (!elements.settingsForm.hidden) {
+      elements.settingsForm.scrollIntoView({ block: 'nearest' })
+    }
   })
 
   elements.provider.addEventListener('change', () => {
@@ -402,6 +405,7 @@ async function previewContext(
   elements.preview.textContent = context.preview
   elements.panel.hidden = false
   document.getElementById('assistant-input')?.focus()
+  elements.panel.scrollIntoView({ block: 'nearest' })
 }
 
 function hideAskMenu(): void {

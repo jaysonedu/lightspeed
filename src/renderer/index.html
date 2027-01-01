@@ -90,63 +90,65 @@
             <button id="assistant-settings-toggle" class="text-button" type="button">Settings</button>
           </header>
 
-          <section id="ide-panel" class="ide-panel" aria-label="Coding IDE connection">
-            <header class="ide-panel-header">
-              <div>
-                <h3>Coding IDE</h3>
-                <p id="ide-status">Disconnected</p>
-              </div>
-              <div class="ide-panel-actions">
-                <button id="ide-connect" class="text-button" type="button">Connect</button>
-                <button id="ide-disconnect" class="text-button" type="button" hidden>Disconnect</button>
-              </div>
-            </header>
-            <p id="ide-detail" class="ide-detail">Connect to open the local companion page and start a handshake.</p>
-            <p id="ide-token" class="ide-token" hidden></p>
-            <pre id="ide-context" class="ide-context" hidden></pre>
-            <button id="ide-send" class="text-button" type="button" hidden>Send page and reply</button>
-          </section>
+          <div class="assistant-sections">
+            <section id="ide-panel" class="ide-panel" aria-label="Coding IDE connection">
+              <header class="ide-panel-header">
+                <div>
+                  <h3>Coding IDE</h3>
+                  <p id="ide-status">Disconnected</p>
+                </div>
+                <div class="ide-panel-actions">
+                  <button id="ide-connect" class="text-button" type="button">Connect</button>
+                  <button id="ide-disconnect" class="text-button" type="button" hidden>Disconnect</button>
+                </div>
+              </header>
+              <p id="ide-detail" class="ide-detail">Connect to open the local companion page and start a handshake.</p>
+              <p id="ide-token" class="ide-token" hidden></p>
+              <pre id="ide-context" class="ide-context" hidden></pre>
+              <button id="ide-send" class="text-button" type="button" hidden>Send page and reply</button>
+            </section>
 
-          <form id="assistant-settings" class="assistant-settings" hidden>
-            <label>
-              Provider
-              <select id="assistant-provider">
-                <option value="local">Local model</option>
-                <option value="hosted">Hosted provider</option>
-              </select>
-            </label>
-            <label>
-              Model
-              <select id="assistant-model"></select>
-            </label>
-            <label>
-              Local endpoint
-              <input id="assistant-local-url" type="text" spellcheck="false" />
-            </label>
-            <label>
-              Hosted endpoint
-              <input id="assistant-hosted-url" type="text" spellcheck="false" />
-            </label>
-            <label>
-              Hosted API key
-              <input id="assistant-hosted-key" type="password" autocomplete="off" placeholder="Stored only on this computer" data-ask="hosted-key" data-ask-label="Hosted API key" />
-            </label>
-            <div class="assistant-settings-actions">
-              <button id="assistant-save-settings" class="text-button" type="submit">Save</button>
-              <button id="assistant-clear-key" class="text-button" type="button">Clear key</button>
-            </div>
-          </form>
-
-          <section id="assistant-context" class="assistant-context" hidden>
-            <header class="assistant-context-header">
-              <div>
-                <h3>Context to send</h3>
-                <p>Review this redacted snapshot before it is sent with your next message.</p>
+            <form id="assistant-settings" class="assistant-settings" hidden>
+              <label>
+                Provider
+                <select id="assistant-provider">
+                  <option value="local">Local model</option>
+                  <option value="hosted">Hosted provider</option>
+                </select>
+              </label>
+              <label>
+                Model
+                <select id="assistant-model"></select>
+              </label>
+              <label>
+                Local endpoint
+                <input id="assistant-local-url" type="text" spellcheck="false" />
+              </label>
+              <label>
+                Hosted endpoint
+                <input id="assistant-hosted-url" type="text" spellcheck="false" />
+              </label>
+              <label>
+                Hosted API key
+                <input id="assistant-hosted-key" type="password" autocomplete="off" placeholder="Stored only on this computer" data-ask="hosted-key" data-ask-label="Hosted API key" />
+              </label>
+              <div class="assistant-settings-actions">
+                <button id="assistant-save-settings" class="text-button" type="submit">Save</button>
+                <button id="assistant-clear-key" class="text-button" type="button">Clear key</button>
               </div>
-              <button id="assistant-context-cancel" class="text-button" type="button">Cancel</button>
-            </header>
-            <pre id="assistant-context-preview" class="assistant-context-preview"></pre>
-          </section>
+            </form>
+
+            <section id="assistant-context" class="assistant-context" hidden>
+              <header class="assistant-context-header">
+                <div>
+                  <h3>Context to send</h3>
+                  <p>Review this redacted snapshot before it is sent with your next message.</p>
+                </div>
+                <button id="assistant-context-cancel" class="text-button" type="button">Cancel</button>
+              </header>
+              <pre id="assistant-context-preview" class="assistant-context-preview"></pre>
+            </section>
+          </div>
 
           <div id="assistant-messages" class="assistant-messages" aria-live="polite"></div>
 

@@ -85,10 +85,11 @@ npm run test:window
 npm run test:ide
 npm run test:library
 npm run test:downloads
+npm run test:layout
 npm run test:live-model
 ```
 
-`npm run test:window`, `npm run test:ide`, `npm run test:library`, and `npm run test:downloads` need a build first. The window tests launch the real desktop window, drive tabs, navigation, and the assistant panel, and talk to a fake local model. The IDE page checks open the companion page in that window and cover the handshake, page context, the assistant reply, IDE context, bad tokens, and disconnect. The library window tests cover empty history and bookmarks, search, reopen, clear, and redacted screen context. The download window tests cover an empty list, progress, cancel, open, show in folder, and clearing finished items without deleting files. `npm run test:live-model` checks a local open-source model when one is already running and skips cleanly when none is installed.
+`npm run test:window`, `npm run test:ide`, `npm run test:library`, `npm run test:downloads`, and `npm run test:layout` need a build first. The window tests launch the real desktop window, drive tabs, navigation, and the assistant panel, and talk to a fake local model. The IDE page checks open the companion page in that window and cover the handshake, page context, the assistant reply, IDE context, bad tokens, and disconnect. The library window tests cover empty history and bookmarks, search, reopen, clear, and redacted screen context. The download window tests cover an empty list, progress, cancel, open, show in folder, and clearing finished items without deleting files. The layout window tests confirm the chat, input, and Send button stay on screen at the default and minimum window sizes. `npm run test:live-model` checks a local open-source model when one is already running and skips cleanly when none is installed.
 
 ## Project layout
 
