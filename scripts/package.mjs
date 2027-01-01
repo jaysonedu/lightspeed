@@ -42,14 +42,19 @@ const output = canReplace(join(preferred, 'win-unpacked'))
   ? preferred
   : join(preferred, `build-${Date.now()}`)
 
-run(process.execPath, [
+const builderArgs = [
   join(root, 'node_modules', 'electron-builder', 'cli.js'),
   '--win',
   '--x64',
   '--publish',
   'never',
   `-c.directories.output=${output}`
-])
+]
+const localElectron = join(root, 'node_modules', 'electron', 'dist')
+if (existsSync(join(localElectron, process.platform === 'win32' ? 'electron.exe' : 'electron'))) {
+  builderArgs.push(`-c.electronDist=${localElectron}`)
+}
+run(process.execPath, builderArgs)
 
 if (output !== preferred) {
   cpSync(join(output, installer), join(preferred, installer))
