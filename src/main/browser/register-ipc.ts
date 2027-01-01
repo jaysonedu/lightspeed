@@ -24,9 +24,10 @@ function asFailure(error: unknown, snapshot: BrowserSnapshot): BrowserResult {
 }
 
 export function attachBrowserSession(session: BrowserSession): void {
-  sessions.set(session.window.webContents.id, session)
+  const id = session.window.webContents.id
+  sessions.set(id, session)
   session.window.on('closed', () => {
-    sessions.delete(session.window.webContents.id)
+    sessions.delete(id)
   })
 }
 
