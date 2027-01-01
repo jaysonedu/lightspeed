@@ -1,7 +1,7 @@
 import { REDACTED } from '../../shared/context'
 import type { PageFieldSnapshot } from '../../shared/context'
 
-const SECRET_NAME = /(pass(word)?|passwd|secret|token|api[-_]?key|auth(orization)?|cookie|session)/i
+const SECRET_NAME = /(pass(word)?|passwd|secret|token|api[-_ ]?key|auth(orization)?|cookie|session)/i
 
 export function isSecretField(field: Pick<PageFieldSnapshot, 'type' | 'name' | 'autocomplete'>): boolean {
   const type = field.type.toLowerCase()
@@ -13,6 +13,21 @@ export function isSecretField(field: Pick<PageFieldSnapshot, 'type' | 'name' | '
     autocomplete.includes('cc-') ||
     SECRET_NAME.test(field.name)
   )
+}
+
+// Removes exact known secrets, whatever their format.
+export function scrubSecrets(text: string, secrets: readonly string[]): string {
+  let result = text
+  for (const secret of secrets) {
+    if (!secret) {
+      continue
+    }
+    const forms = new Set([secret, encodeURIComponent(secret), JSON.stringify(secret).slice(1, -1)])
+    for (const form of forms) {
+      result = result.split(form).join(REDACTED)
+    }
+  }
+  return result
 }
 
 export function redactSecrets(text: string): string {

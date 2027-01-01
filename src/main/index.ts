@@ -36,7 +36,7 @@ async function openWindow(): Promise<void> {
   loadMainWindow(window)
 }
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   protocol.handle('lightspeed', (request) => {
     const url = new URL(request.url)
     if (url.hostname === 'newtab') {
@@ -45,7 +45,7 @@ app.whenReady().then(() => {
     return new Response('Not found', { status: 404 })
   })
 
-  createAssistantSession()
+  await createAssistantSession()
   createIdeBridge()
   createLibraryStore()
   createDownloadServices()

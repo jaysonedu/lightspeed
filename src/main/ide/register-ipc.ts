@@ -45,7 +45,11 @@ export function registerIdeIpc(getWindows: () => BrowserWindow[]): void {
   ipcMain.handle(IPC_CHANNELS.disconnectIde, () => ide.session.disconnect())
 
   ipcMain.handle(IPC_CHANNELS.sendIdeContext, async (event) => {
-    const context = await collectAssistantContext(sessionFor(event.sender).manager, { includePage: true })
+    const context = await collectAssistantContext(
+      sessionFor(event.sender).manager,
+      { includePage: true },
+      getAssistantSession().getSecrets()
+    )
     try {
       return ide.session.publishBrowserPayload({
         page: context.page,

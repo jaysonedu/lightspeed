@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import {
   DEFAULT_HOSTED_BASE_URL,
@@ -9,6 +9,7 @@ import {
   type ProviderId,
   type PublicAssistantSettings
 } from '../../shared/assistant'
+import type { SecretStorage } from './secret-storage'
 
 export type AssistantSecrets = {
   hostedApiKey: string
@@ -59,7 +60,8 @@ export function publicSettings(config: AssistantConfig): PublicAssistantSettings
     model: config.model,
     localBaseUrl: config.localBaseUrl,
     hostedBaseUrl: config.hostedBaseUrl,
-    hostedConfigured: config.hostedApiKey.length > 0
+    hostedConfigured: config.hostedApiKey.length > 0,
+    ...(config.hostedKeySessionOnly && config.hostedApiKey ? { hostedKeySessionOnly: true } : {})
   }
 }
 
@@ -67,55 +69,150 @@ export function configPath(directory: string): string {
   return join(directory, CONFIG_FILE)
 }
 
-export function loadConfig(directory: string, env: EnvLike = process.env): AssistantConfig {
-  let stored = defaultConfig()
-  try {
-    const raw = readFileSync(configPath(directory), 'utf8')
-    const parsed = JSON.parse(raw) as Partial<AssistantConfig>
-    stored = {
-      ...stored,
-      provider: readProvider(typeof parsed.provider === 'string' ? parsed.provider : undefined, stored.provider),
-      model: typeof parsed.model === 'string' && parsed.model.trim() ? parsed.model.trim() : stored.model,
-      localBaseUrl:
-        typeof parsed.localBaseUrl === 'string' && parsed.localBaseUrl.trim()
-          ? parsed.localBaseUrl.trim()
-          : stored.localBaseUrl,
-      hostedBaseUrl:
-        typeof parsed.hostedBaseUrl === 'string' && parsed.hostedBaseUrl.trim()
-          ? parsed.hostedBaseUrl.trim()
-          : stored.hostedBaseUrl,
-      hostedApiKey: typeof parsed.hostedApiKey === 'string' ? parsed.hostedApiKey : '',
-      hostedConfigured: false
-    }
-  } catch {
-    stored = defaultConfig()
-  }
+type StoredConfig = Partial<Record<keyof AssistantConfig | 'hostedApiKeyEncrypted', unknown>>
 
-  const merged = applyEnv(stored, env)
-  return {
-    ...merged,
-    hostedConfigured: merged.hostedApiKey.length > 0
+function readStored(directory: string): StoredConfig {
+  try {
+    const parsed: unknown = JSON.parse(readFileSync(configPath(directory), 'utf8'))
+    return parsed && typeof parsed === 'object' ? (parsed as StoredConfig) : {}
+  } catch {
+    return {}
   }
 }
 
-export function saveConfig(directory: string, config: AssistantConfig): void {
+function storedText(value: unknown, fallback: string): string {
+  return typeof value === 'string' && value.trim() ? value.trim() : fallback
+}
+
+function settingsFrom(stored: StoredConfig): AssistantConfig {
+  const defaults = defaultConfig()
+  return {
+    ...defaults,
+    provider: readProvider(typeof stored.provider === 'string' ? stored.provider : undefined, defaults.provider),
+    model: storedText(stored.model, defaults.model),
+    localBaseUrl: storedText(stored.localBaseUrl, defaults.localBaseUrl),
+    hostedBaseUrl: storedText(stored.hostedBaseUrl, defaults.hostedBaseUrl)
+  }
+}
+
+function writeStored(directory: string, config: AssistantConfig, encryptedKey: string): void {
   const path = configPath(directory)
-  mkdirSync(dirname(path), { recursive: true })
-  writeFileSync(
-    path,
-    `${JSON.stringify(
-      {
-        provider: config.provider,
-        model: config.model,
-        localBaseUrl: config.localBaseUrl,
-        hostedBaseUrl: config.hostedBaseUrl,
-        hostedApiKey: config.hostedApiKey
-      },
-      null,
-      2
-    )}\n`,
-    'utf8'
-  )
+  const temporary = `${path}.${process.pid}.tmp`
+  const body = {
+    provider: config.provider,
+    model: config.model,
+    localBaseUrl: config.localBaseUrl,
+    hostedBaseUrl: config.hostedBaseUrl,
+    ...(encryptedKey ? { hostedApiKeyEncrypted: encryptedKey } : {})
+  }
+  try {
+    mkdirSync(dirname(path), { recursive: true })
+    // Replace the file in one step so a crash cannot leave a partial write.
+    writeFileSync(temporary, `${JSON.stringify(body, null, 2)}\n`, { encoding: 'utf8', mode: 0o600 })
+    renameSync(temporary, path)
+  } catch {
+    try {
+      rmSync(temporary, { force: true })
+    } catch {
+      // The temporary file holds no plain-text key.
+    }
+    throw new Error('Assistant settings could not be saved.')
+  }
+}
+
+export function loadConfig(directory: string, env: EnvLike = process.env): AssistantConfig {
+  return applyEnv(settingsFrom(readStored(directory)), env)
+}
+
+export function saveConfig(directory: string, config: AssistantConfig): void {
+  writeStored(directory, config, '')
+}
+
+// Owns the hosted key on disk. Only ciphertext is ever written.
+export class AssistantConfigStore {
+  private encryptedKey = ''
+
+  constructor(
+    private readonly directory: string,
+    private readonly secrets: SecretStorage,
+    private readonly env: EnvLike = process.env
+  ) {}
+
+  async load(): Promise<AssistantConfig> {
+    const stored = readStored(this.directory)
+    const settings = settingsFrom(stored)
+    const legacyKey = storedText(stored.hostedApiKey, '')
+    this.encryptedKey = storedText(stored.hostedApiKeyEncrypted, '')
+    let key = ''
+    let sessionOnly = false
+    let needsRewrite = 'hostedApiKey' in stored
+
+    if (legacyKey) {
+      key = legacyKey
+      sessionOnly = !(await this.protect(key))
+    } else if (this.encryptedKey) {
+      try {
+        const { value, rotate } = await this.secrets.decrypt(this.encryptedKey)
+        key = value.trim()
+        if (rotate && key) {
+          sessionOnly = !(await this.protect(key))
+          needsRewrite = true
+        }
+      } catch {
+        // Keep the ciphertext so a temporarily locked keyring can unlock it later.
+        key = ''
+      }
+    }
+
+    if (needsRewrite) {
+      this.rewrite(settings)
+    }
+
+    const config = applyEnv({ ...settings, hostedApiKey: key }, this.env)
+    return sessionOnly && !this.env.LIGHTSPEED_HOSTED_API_KEY?.trim()
+      ? { ...config, hostedKeySessionOnly: true }
+      : config
+  }
+
+  // The stored key changes only when the user enters or clears one, so a key
+  // supplied through the environment is never written to disk.
+  async save(config: AssistantConfig, update: AssistantSettingsUpdate): Promise<AssistantConfig> {
+    const next = { ...config }
+    if (update.clearHostedKey || update.hostedApiKey !== undefined) {
+      delete next.hostedKeySessionOnly
+      if (!(await this.protect(update.clearHostedKey ? '' : config.hostedApiKey))) {
+        next.hostedKeySessionOnly = true
+      }
+    }
+    writeStored(this.directory, next, this.encryptedKey)
+    return next
+  }
+
+  private async protect(key: string): Promise<boolean> {
+    this.encryptedKey = ''
+    if (!key) {
+      return true
+    }
+    try {
+      this.encryptedKey = await this.secrets.encrypt(key)
+      return this.encryptedKey.length > 0
+    } catch {
+      return false
+    }
+  }
+
+  private rewrite(settings: AssistantConfig): void {
+    try {
+      writeStored(this.directory, settings, this.encryptedKey)
+    } catch {
+      // If the file cannot be replaced, remove it so no plain-text key remains.
+      try {
+        rmSync(configPath(this.directory), { force: true })
+      } catch {
+        console.warn('Lightspeed could not remove an outdated assistant settings file.')
+      }
+    }
+  }
 }
 
 export function updateConfig(current: AssistantConfig, update: AssistantSettingsUpdate): AssistantConfig {
@@ -132,7 +229,8 @@ export function updateConfig(current: AssistantConfig, update: AssistantSettings
     localBaseUrl: update.localBaseUrl?.trim() || current.localBaseUrl,
     hostedBaseUrl: update.hostedBaseUrl?.trim() || current.hostedBaseUrl,
     hostedApiKey,
-    hostedConfigured: hostedApiKey.length > 0
+    hostedConfigured: hostedApiKey.length > 0,
+    ...(current.hostedKeySessionOnly && hostedApiKey ? { hostedKeySessionOnly: true } : {})
   }
 
   if (update.provider && !update.model) {

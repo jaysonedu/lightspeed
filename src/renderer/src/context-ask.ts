@@ -31,7 +31,10 @@ export function snapshotChromeControl(element: HTMLElement): ChromeControlSnapsh
     type: field
       ? field.getAttribute('type') || (field instanceof HTMLInputElement ? 'text' : field.tagName.toLowerCase())
       : element.tagName.toLowerCase(),
-    value: field ? field.value : '',
+    // Password values never leave the chrome.
+    value: field instanceof HTMLInputElement && field.type === 'password'
+      ? (field.value ? '[redacted]' : '')
+      : field ? field.value : '',
     text: element.textContent?.trim() || ''
   }
 }

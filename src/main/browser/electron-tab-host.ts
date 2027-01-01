@@ -98,10 +98,14 @@ export class ElectronTabHost implements TabHost {
         view.setBounds(bounds)
       },
       destroy: () => {
-        if (this.window.contentView.children.includes(view)) {
+        // Tabs are also torn down after the window has closed. Throwing here
+        // would stop a clean exit and lose the key that protects saved secrets.
+        if (!this.window.isDestroyed() && this.window.contentView.children.includes(view)) {
           this.window.contentView.removeChildView(view)
         }
-        contents.close()
+        if (!contents.isDestroyed()) {
+          contents.close()
+        }
         this.views.delete(id)
       }
     }

@@ -71,9 +71,11 @@ export function renderAssistant(elements: AssistantElements, snapshot: Assistant
   }
   elements.model.value = snapshot.settings.model || current
 
-  elements.hostedKey.placeholder = snapshot.settings.hostedConfigured
-    ? 'Key saved on this computer'
-    : 'Stored only on this computer'
+  elements.hostedKey.placeholder = snapshot.settings.hostedKeySessionOnly
+    ? 'Key kept until Lightspeed closes'
+    : snapshot.settings.hostedConfigured
+      ? 'Key saved on this computer'
+      : 'Stored only on this computer'
 
   renderMessages(elements.messages, snapshot.messages, snapshot.status === 'streaming')
   elements.send.disabled = snapshot.status === 'streaming'

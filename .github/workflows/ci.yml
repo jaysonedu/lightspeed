@@ -52,6 +52,8 @@ jobs:
         run: xvfb-run -a npm run test:downloads
       - name: Layout window tests
         run: xvfb-run -a -s "-screen 0 1920x1080x24" npm run test:layout
+      - name: Secret storage window tests
+        run: xvfb-run -a npm run test:secrets
       - name: Optional live model check
         run: npm run test:live-model
 
