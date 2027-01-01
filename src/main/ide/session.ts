@@ -176,6 +176,20 @@ export class IdeSession {
     return this.ideContext ? { ...this.ideContext } : null
   }
 
+  // For the main process only. Reading does not extend the session.
+  getAssistantSource(): { sessionId: string; clientName: string; token: string; context: IdeWorkspaceContext } | null {
+    this.refreshExpiry()
+    if (this.status !== 'connected' || !this.session || !this.ideContext) {
+      return null
+    }
+    return {
+      sessionId: this.session.id,
+      clientName: this.session.clientName,
+      token: this.session.token,
+      context: { ...this.ideContext }
+    }
+  }
+
   disconnect(sessionToken?: string): IdePublicState {
     this.refreshExpiry()
     if (sessionToken) {

@@ -2,6 +2,7 @@ import { ipcMain, type BrowserWindow } from 'electron'
 import { IPC_CHANNELS } from '../../shared/ipc'
 import { sessionFor } from '../browser/register-ipc'
 import { collectAssistantContext } from '../context/collect'
+import type { IdeSource } from '../context/ide-context'
 import { getAssistantSession } from '../assistant/register-ipc'
 import { IdeBridge } from './bridge'
 import { IdeProtocolError } from './session'
@@ -18,9 +19,14 @@ function requireBridge(): IdeBridge {
 export function createIdeBridge(): IdeBridge {
   const port = Number(process.env.LIGHTSPEED_IDE_PORT ?? '0')
   bridge = new IdeBridge({
-    port: Number.isInteger(port) && port > 0 ? port : 0
+    port: Number.isInteger(port) && port > 0 ? port : 0,
+    secrets: () => getAssistantSession().getSecrets()
   })
   return bridge
+}
+
+export function getIdeSource(): IdeSource | null {
+  return bridge?.session.getAssistantSource() ?? null
 }
 
 export function publishIde(window: BrowserWindow, state: unknown): void {

@@ -5,7 +5,7 @@ import { createMainWindow, loadMainWindow } from './create-window'
 import { createAssistantSession, registerAssistantIpc } from './assistant/register-ipc'
 import { attachBrowserSession, registerBrowserIpc } from './browser/register-ipc'
 import { createBrowserSession } from './browser/session'
-import { createIdeBridge, registerIdeIpc, stopIdeBridge } from './ide/register-ipc'
+import { createIdeBridge, getIdeSource, registerIdeIpc, stopIdeBridge } from './ide/register-ipc'
 import { createDownloadServices, registerDownloadIpc } from './downloads/register-ipc'
 import { createLibraryStore, registerLibraryIpc } from './library/register-ipc'
 import { newTabResponse } from './new-tab-page'
@@ -50,7 +50,7 @@ app.whenReady().then(async () => {
   createLibraryStore()
   createDownloadServices()
   registerIpc()
-  registerAssistantIpc(() => BrowserWindow.getAllWindows())
+  registerAssistantIpc(() => BrowserWindow.getAllWindows(), getIdeSource)
   registerIdeIpc(() => BrowserWindow.getAllWindows())
   registerLibraryIpc(() => BrowserWindow.getAllWindows())
   registerDownloadIpc(() => BrowserWindow.getAllWindows())
