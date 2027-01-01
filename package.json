@@ -25,6 +25,7 @@
     "test:downloads": "node tests/window/downloads.mjs",
     "test:layout": "node tests/window/layout.mjs",
     "test:secrets": "node tests/window/secrets.mjs",
+    "test:download-safety": "node tests/window/download-safety.mjs",
     "test:live-model": "node tests/window/live-model.mjs"
   },
   "devDependencies": {

@@ -62,7 +62,7 @@ History records each finished http or https visit with the page title, URL, and 
 
 ## Downloads
 
-When a page starts a download, Lightspeed saves the file and shows progress in the status bar and in **Downloads**. Open a finished file, show it in its folder, or cancel a download that is still in progress. The download list stays in the local user profile. **Clear finished** removes completed, cancelled, and interrupted items from that list and leaves the files on disk. Secret-looking query values are redacted in the downloads view and in assistant screen context. Files are saved under the system Downloads folder, in `Lightspeed`, unless `LIGHTSPEED_DOWNLOAD_DIR` is set.
+When a page starts a download, Lightspeed saves the file and shows progress in the status bar and in **Downloads**. Open a finished file, show it in its folder, or cancel a download that is still in progress. Before opening an executable, script, installer, or other risky file, Lightspeed asks you to confirm. Showing a risky file in its folder needs no confirmation. The download list stays in the local user profile. **Clear finished** removes completed, cancelled, and interrupted items from that list and leaves the files on disk. Secret-looking query values are redacted in the downloads view and in assistant screen context. Files are saved under the system Downloads folder, in `Lightspeed`, unless `LIGHTSPEED_DOWNLOAD_DIR` is set.
 
 ## Windows package
 
@@ -87,10 +87,11 @@ npm run test:library
 npm run test:downloads
 npm run test:layout
 npm run test:secrets
+npm run test:download-safety
 npm run test:live-model
 ```
 
-`npm run test:window`, `npm run test:ide`, `npm run test:library`, `npm run test:downloads`, `npm run test:layout`, and `npm run test:secrets` need a build first. The window tests launch the real desktop window, drive tabs, navigation, and the assistant panel, and talk to a fake local model. The IDE page checks open the companion page in that window and cover the handshake, page context, the assistant reply, IDE context, bad tokens, and disconnect. The library window tests cover empty history and bookmarks, search, reopen, clear, and redacted screen context. The download window tests cover an empty list, progress, cancel, open, show in folder, and clearing finished items without deleting files. The layout window tests confirm the chat, input, and Send button stay on screen at the default and minimum window sizes. The secret storage window tests cover key migration, saving, restart, clearing, and leak checks. `npm run test:live-model` checks a local open-source model when one is already running and skips cleanly when none is installed.
+`npm run test:window`, `npm run test:ide`, `npm run test:library`, `npm run test:downloads`, `npm run test:layout`, `npm run test:secrets`, and `npm run test:download-safety` need a build first. The window tests launch the real desktop window, drive tabs, navigation, and the assistant panel, and talk to a fake local model. The IDE page checks open the companion page in that window and cover the handshake, page context, the assistant reply, IDE context, bad tokens, and disconnect. The library window tests cover empty history and bookmarks, search, reopen, clear, and redacted screen context. The download window tests cover an empty list, progress, cancel, open, show in folder, and clearing finished items without deleting files. The layout window tests confirm the chat, input, and Send button stay on screen at the default and minimum window sizes. The secret storage window tests cover key migration, saving, restart, clearing, and leak checks. The download safety window tests cover cancelling and confirming risky files, with file opening stubbed out. `npm run test:live-model` checks a local open-source model when one is already running and skips cleanly when none is installed.
 
 ## Project layout
 
