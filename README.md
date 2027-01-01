@@ -64,10 +64,11 @@ npm run typecheck
 npm test
 npm run build
 npm run test:window
+npm run test:ide
 npm run test:live-model
 ```
 
-`npm run test:window` builds are required first: it launches the real desktop window, drives tabs, navigation, and the assistant panel, and talks to a fake local model. `npm run test:live-model` checks a local open-source model when one is already running and skips cleanly when none is installed.
+`npm run test:window` and `npm run test:ide` need a build first. The window tests launch the real desktop window, drive tabs, navigation, and the assistant panel, and talk to a fake local model. The IDE page checks open the companion page in that window and cover the handshake, page context, the assistant reply, IDE context, bad tokens, and disconnect. `npm run test:live-model` checks a local open-source model when one is already running and skips cleanly when none is installed.
 
 ## Project layout
 
