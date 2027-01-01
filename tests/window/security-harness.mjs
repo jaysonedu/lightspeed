@@ -126,7 +126,7 @@ export async function launch(profile, env = {}, args = []) {
   }
 }
 
-export async function runSuite(name, body) {
+export async function runSuite(name, body, timeoutMs = 150000) {
   if (!existsSync(join(root, 'out/main/index.js'))) {
     throw new Error(`Build the app before running ${name}.`)
   }
@@ -134,7 +134,7 @@ export async function runSuite(name, body) {
     console.error(`${name} timed out.`)
     running.forEach(kill)
     process.exit(1)
-  }, 150000)
+  }, timeoutMs)
   let checks = 0
   try {
     await body(async (label, step) => {

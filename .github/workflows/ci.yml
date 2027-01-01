@@ -61,6 +61,92 @@ jobs:
       - name: Optional live model check
         run: npm run test:live-model
 
+  live-model:
+    name: Live model (Ollama)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      OLLAMA_VERSION: 0.40.26
+      OLLAMA_SHA256: af4d3fd9162092b20626fcf1c28903d45fffe4b32a58a10343121467122a802d
+      OLLAMA_HOST: 127.0.0.1:11434
+      OLLAMA_MODELS: /home/runner/ollama-models
+      OLLAMA_KEEP_ALIVE: 10m
+      OLLAMA_CONTEXT_LENGTH: 4096
+      MODEL: qwen2.5:1.5b
+      MODEL_WEIGHTS_SHA256: 183715c435899236895da3869489cc30ac241476b4971a20285b1a462818a5b4
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install
+        run: npm ci
+      - name: Build
+        run: npm run build
+      - name: Install Electron window dependencies
+        timeout-minutes: 5
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgtk-3-0 libnotify4 libnss3 libxss1 libasound2t64 libxtst6 xdg-utils libgbm1 zstd
+      - name: Prepare the Electron sandbox
+        run: |
+          node -e "console.log(require('electron'))"
+          sudo chown root:root node_modules/electron/dist/chrome-sandbox
+          sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
+      - name: Install Ollama
+        timeout-minutes: 6
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/ollama.tar.zst" \
+            "https://github.com/ollama/ollama/releases/download/v$OLLAMA_VERSION/ollama-linux-amd64.tar.zst"
+          echo "$OLLAMA_SHA256  $RUNNER_TEMP/ollama.tar.zst" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/ollama"
+          # The runner has no GPU, so skip the GPU libraries.
+          tar --zstd -xf "$RUNNER_TEMP/ollama.tar.zst" -C "$RUNNER_TEMP/ollama" --exclude='*cuda*' --exclude='*vulkan*'
+          rm "$RUNNER_TEMP/ollama.tar.zst"
+          echo "$RUNNER_TEMP/ollama/bin" >> "$GITHUB_PATH"
+      - name: Restore the cached model
+        id: model-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /home/runner/ollama-models
+          key: ollama-model-${{ env.MODEL_WEIGHTS_SHA256 }}
+      - name: Start Ollama and load the model
+        timeout-minutes: 6
+        run: |
+          mkdir -p "$OLLAMA_MODELS"
+          nohup ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &
+          for _ in $(seq 1 30); do
+            if curl -fsS "http://$OLLAMA_HOST/api/version"; then break; fi
+            sleep 1
+          done
+          ollama --version
+          if ! ollama show "$MODEL" > /dev/null 2>&1; then
+            ollama pull "$MODEL" > "$RUNNER_TEMP/pull.log" 2>&1 || { tail -c 2000 "$RUNNER_TEMP/pull.log"; exit 1; }
+          fi
+          modelfile="$(ollama show --modelfile "$MODEL")"
+          if ! grep -q "sha256-$MODEL_WEIGHTS_SHA256" <<< "$modelfile"; then
+            echo "The weights for $MODEL do not match the pinned digest." >&2
+            exit 1
+          fi
+      - name: Cache the model
+        if: steps.model-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /home/runner/ollama-models
+          key: ollama-model-${{ env.MODEL_WEIGHTS_SHA256 }}
+      - name: Live model check
+        timeout-minutes: 8
+        run: xvfb-run -a npm run test:live-model
+        env:
+          LIGHTSPEED_REQUIRE_LIVE_MODEL: '1'
+          LIGHTSPEED_LOCAL_BASE_URL: http://127.0.0.1:11434/v1
+          LIGHTSPEED_LOCAL_MODEL: ${{ env.MODEL }}
+          LIGHTSPEED_LIVE_MODEL_TIMEOUT_MS: '120000'
+      - name: Show the Ollama log
+        if: failure()
+        run: tail -n 80 "$RUNNER_TEMP/ollama.log" || true
+
   package:
     name: Windows package
     runs-on: windows-latest
