@@ -63,7 +63,11 @@ npm run lint
 npm run typecheck
 npm test
 npm run build
+npm run test:window
+npm run test:live-model
 ```
+
+`npm run test:window` builds are required first: it launches the real desktop window, drives tabs, navigation, and the assistant panel, and talks to a fake local model. `npm run test:live-model` checks a local open-source model when one is already running and skips cleanly when none is installed.
 
 ## Project layout
 
@@ -72,7 +76,7 @@ src/main/         Electron main process, tabs, assistant providers, and IDE brid
 src/preload/      Isolated bridge from the chrome to the main process
 src/renderer/     Browser chrome and assistant UI
 src/shared/       App identity, URL handling, IPC channels, and security defaults
-tests/            Unit, integration, and end-to-end style tests
+tests/            Unit, integration, window, and end-to-end style tests
 docs/             Architecture notes and the IDE bridge protocol
 ```
 
