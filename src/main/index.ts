@@ -6,6 +6,7 @@ import { createAssistantSession, registerAssistantIpc } from './assistant/regist
 import { attachBrowserSession, registerBrowserIpc } from './browser/register-ipc'
 import { createBrowserSession } from './browser/session'
 import { createIdeBridge, registerIdeIpc, stopIdeBridge } from './ide/register-ipc'
+import { createLibraryStore, registerLibraryIpc } from './library/register-ipc'
 import { newTabResponse } from './new-tab-page'
 
 protocol.registerSchemesAsPrivileged([
@@ -45,9 +46,11 @@ app.whenReady().then(() => {
 
   createAssistantSession()
   createIdeBridge()
+  createLibraryStore()
   registerIpc()
   registerAssistantIpc(() => BrowserWindow.getAllWindows())
   registerIdeIpc(() => BrowserWindow.getAllWindows())
+  registerLibraryIpc(() => BrowserWindow.getAllWindows())
   void openWindow()
 
   app.on('activate', () => {

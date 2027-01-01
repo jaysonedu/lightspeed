@@ -26,6 +26,10 @@ Context is collected only after an explicit action: Ask about page, or Ask the a
 
 A failed or cross-origin page read becomes an error in the preview. An empty page is reported as having no visible text.
 
+## History and bookmarks
+
+Finished http and https visits are stored in the local user profile with title, URL, and time. The History view can search, reopen, and clear those visits. Bookmarks can be saved from the current page, listed, reopened, and removed. The new tab page is not recorded. Secret-looking query values are redacted in the history and bookmark lists and when those chrome controls are sent to the assistant.
+
 ## Coding IDE connection
 
 Connect starts a loopback HTTP bridge and opens the companion page at `/ide`. The IDE or companion page completes a documented handshake with a runtime pairing token, then uses a session token. The browser can send redacted page context and the last assistant reply. The IDE can post workspace context back. Bad tokens, disconnects, pairing timeouts, session timeouts, and request timeouts are rejected. The handshake is documented in [ide-bridge.md](ide-bridge.md). Automated tests cover the shell, assistant, context capture, and bridge without launching Electron or calling a live model.

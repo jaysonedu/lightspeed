@@ -4,6 +4,7 @@ import type { AssistantEvent } from '../shared/assistant'
 import type { BrowserSnapshot } from '../shared/browser'
 import type { ContextRequest, SendAssistantPayload } from '../shared/context'
 import type { IdePublicState } from '../shared/ide'
+import type { LibrarySnapshot } from '../shared/library'
 import { IPC_CHANNELS } from '../shared/ipc'
 
 const api: LightspeedApi = {
@@ -53,6 +54,22 @@ const api: LightspeedApi = {
     ipcRenderer.on(IPC_CHANNELS.ideState, wrapped)
     return () => {
       ipcRenderer.removeListener(IPC_CHANNELS.ideState, wrapped)
+    }
+  },
+  getLibraryState: () => ipcRenderer.invoke(IPC_CHANNELS.getLibraryState),
+  searchHistory: (query) => ipcRenderer.invoke(IPC_CHANNELS.searchHistory, query),
+  searchBookmarks: (query) => ipcRenderer.invoke(IPC_CHANNELS.searchBookmarks, query),
+  clearHistory: () => ipcRenderer.invoke(IPC_CHANNELS.clearHistory),
+  addBookmark: (title, url) => ipcRenderer.invoke(IPC_CHANNELS.addBookmark, { title, url }),
+  removeBookmark: (id) => ipcRenderer.invoke(IPC_CHANNELS.removeBookmark, id),
+  openLibraryEntry: (kind, id) => ipcRenderer.invoke(IPC_CHANNELS.openLibraryEntry, { kind, id }),
+  onLibraryState: (listener) => {
+    const wrapped = (_event: unknown, snapshot: LibrarySnapshot): void => {
+      listener(snapshot)
+    }
+    ipcRenderer.on(IPC_CHANNELS.libraryState, wrapped)
+    return () => {
+      ipcRenderer.removeListener(IPC_CHANNELS.libraryState, wrapped)
     }
   }
 }

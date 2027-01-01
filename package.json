@@ -21,6 +21,7 @@
     "test:watch": "vitest",
     "test:window": "node tests/window/run.mjs",
     "test:ide": "node tests/window/ide.mjs",
+    "test:library": "node tests/window/library.mjs",
     "test:live-model": "node tests/window/live-model.mjs"
   },
   "devDependencies": {

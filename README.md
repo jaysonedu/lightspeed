@@ -56,6 +56,10 @@ Ask about page attaches the current title, URL, selection, and visible text. Rig
 
 An IDE or its web UI can use the same local routes. The handshake, session token, and failure codes are documented in [docs/ide-bridge.md](docs/ide-bridge.md). Pairing tokens and session tokens are created at runtime and are not stored in the repository.
 
+## History and bookmarks
+
+History records each finished http or https visit with the page title, URL, and time. Open **History** to search, reopen, or clear those visits. Use the star button to bookmark the current page, then open **Bookmarks** to search, reopen, or remove a saved page. Both lists stay in the local user profile. Secret-looking query values are redacted in those lists and in assistant screen context.
+
 ## Windows package
 
 ```powershell
@@ -75,15 +79,16 @@ npm run build
 npm run package
 npm run test:window
 npm run test:ide
+npm run test:library
 npm run test:live-model
 ```
 
-`npm run test:window` and `npm run test:ide` need a build first. The window tests launch the real desktop window, drive tabs, navigation, and the assistant panel, and talk to a fake local model. The IDE page checks open the companion page in that window and cover the handshake, page context, the assistant reply, IDE context, bad tokens, and disconnect. `npm run test:live-model` checks a local open-source model when one is already running and skips cleanly when none is installed.
+`npm run test:window`, `npm run test:ide`, and `npm run test:library` need a build first. The window tests launch the real desktop window, drive tabs, navigation, and the assistant panel, and talk to a fake local model. The IDE page checks open the companion page in that window and cover the handshake, page context, the assistant reply, IDE context, bad tokens, and disconnect. The library window tests cover empty history and bookmarks, search, reopen, clear, and redacted screen context. `npm run test:live-model` checks a local open-source model when one is already running and skips cleanly when none is installed.
 
 ## Project layout
 
 ```
-src/main/         Electron main process, tabs, assistant providers, and IDE bridge
+src/main/         Electron main process, tabs, assistant, history, bookmarks, and IDE bridge
 src/preload/      Isolated bridge from the chrome to the main process
 src/renderer/     Browser chrome and assistant UI
 src/shared/       App identity, URL handling, IPC channels, and security defaults

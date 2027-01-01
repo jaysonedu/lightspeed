@@ -15,9 +15,20 @@ import {
 } from './assistant'
 import { findAskTarget, snapshotChromeControl } from './context-ask'
 import { getIdeElements, renderIde } from './ide'
+import {
+  currentBookmark,
+  getLibraryElements,
+  hideLibrary,
+  renderBookmarkButton,
+  renderLibrary,
+  type LibraryView
+} from './library'
+import { shouldRecordVisit, type LibrarySnapshot } from '../../shared/library'
 import './styles.css'
 
 let currentSnapshot: BrowserSnapshot = { tabs: [], activeTabId: null }
+let currentLibrary: LibrarySnapshot = { history: [], bookmarks: [] }
+let libraryView: LibraryView | null = null
 
 async function hydrateStatusBar(): Promise<void> {
   const nameEl = document.getElementById('status-app')
@@ -45,6 +56,40 @@ function applySnapshot(snapshot: BrowserSnapshot): void {
   const elements = getChromeElements()
   renderTabs(elements.tabList, snapshot)
   renderNavigation(elements, snapshot)
+  syncBookmarkButton()
+}
+
+function syncBookmarkButton(): void {
+  const tab = activeTab(currentSnapshot)
+  const button = getLibraryElements().bookmarkPage
+  const enabled = Boolean(tab && shouldRecordVisit(tab.url))
+  renderBookmarkButton(button, Boolean(tab && currentBookmark(currentLibrary, tab.url)), enabled)
+}
+
+async function refreshLibraryView(api: NonNullable<Window['lightspeed']>): Promise<void> {
+  if (!libraryView) {
+    return
+  }
+  const elements = getLibraryElements()
+  const query = elements.search.value
+  const entries =
+    libraryView === 'history' ? await api.searchHistory(query) : await api.searchBookmarks(query)
+  renderLibrary(elements, libraryView, entries, query)
+  reportViewport(elements.pageSurface)
+}
+
+async function openLibraryView(api: NonNullable<Window['lightspeed']>, view: LibraryView): Promise<void> {
+  libraryView = view
+  const elements = getLibraryElements()
+  elements.search.value = ''
+  await refreshLibraryView(api)
+}
+
+function closeLibraryView(): void {
+  libraryView = null
+  const elements = getLibraryElements()
+  hideLibrary(elements)
+  reportViewport(elements.pageSurface)
 }
 
 async function runCommand(command: () => Promise<BrowserResult>): Promise<void> {
@@ -136,6 +181,7 @@ async function startChrome(): Promise<void> {
   await startAssistant(api)
   startContextAsk(api)
   await startIde(api)
+  await startLibrary(api)
 
   window.addEventListener('resize', syncViewport)
   new ResizeObserver(syncViewport).observe(elements.pageSurface)
@@ -388,6 +434,85 @@ function startContextAsk(api: NonNullable<Window['lightspeed']>): void {
     if (!(event.target instanceof Node) || !elements.menu.contains(event.target)) {
       hideAskMenu()
     }
+  })
+}
+
+async function startLibrary(api: NonNullable<Window['lightspeed']>): Promise<void> {
+  const elements = getLibraryElements()
+  currentLibrary = await api.getLibraryState()
+  syncBookmarkButton()
+  api.onLibraryState((snapshot) => {
+    currentLibrary = snapshot
+    syncBookmarkButton()
+    void refreshLibraryView(api)
+  })
+
+  elements.openHistory.addEventListener('click', () => {
+    void openLibraryView(api, 'history')
+  })
+  elements.openBookmarks.addEventListener('click', () => {
+    void openLibraryView(api, 'bookmarks')
+  })
+  elements.close.addEventListener('click', () => {
+    closeLibraryView()
+  })
+  elements.search.addEventListener('input', () => {
+    void refreshLibraryView(api)
+  })
+  elements.clear.addEventListener('click', () => {
+    void api.clearHistory().then((result) => {
+      currentLibrary = result.snapshot
+      void refreshLibraryView(api)
+    })
+  })
+  elements.bookmarkPage.addEventListener('click', () => {
+    const tab = activeTab(currentSnapshot)
+    if (!tab || !shouldRecordVisit(tab.url)) {
+      return
+    }
+    const existing = currentBookmark(currentLibrary, tab.url)
+    const command = existing ? api.removeBookmark(existing.id) : api.addBookmark(tab.title, tab.url)
+    void command.then((result) => {
+      currentLibrary = result.snapshot
+      syncBookmarkButton()
+      if (!result.ok && result.error) {
+        const status = document.getElementById('status-page')
+        if (status) {
+          status.textContent = result.error
+        }
+      }
+    })
+  })
+  elements.list.addEventListener('click', (event) => {
+    const target = event.target
+    if (!(target instanceof HTMLElement)) {
+      return
+    }
+    const removeId = target.closest('[data-remove-bookmark]')
+    if (removeId instanceof HTMLElement && removeId.dataset.removeBookmark) {
+      void api.removeBookmark(removeId.dataset.removeBookmark).then((result) => {
+        currentLibrary = result.snapshot
+        syncBookmarkButton()
+        void refreshLibraryView(api)
+      })
+      return
+    }
+    const open = target.closest('[data-open-library]')
+    if (!(open instanceof HTMLElement) || !open.dataset.openLibrary) {
+      return
+    }
+    const kind = open.dataset.libraryKind === 'bookmark' ? 'bookmark' : 'history'
+    const tab = activeTab(currentSnapshot)
+    if (!tab) {
+      return
+    }
+    void api.openLibraryEntry(kind, open.dataset.openLibrary).then((result) => {
+      if (!result.ok || !result.url) {
+        return
+      }
+      closeLibraryView()
+      void runCommand(() => api.navigate(tab.id, result.url ?? ''))
+    })
   })
 }
 
