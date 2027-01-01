@@ -71,9 +71,36 @@ export function configPath(directory: string): string {
 
 type StoredConfig = Partial<Record<keyof AssistantConfig | 'hostedApiKeyEncrypted', unknown>>
 
+// On Windows, antivirus and indexing can briefly hold a file and make these fail.
+const TRANSIENT_ERRORS = new Set(['EPERM', 'EACCES', 'EBUSY'])
+const RETRY_DELAYS_MS = [10, 20, 40, 80, 160, 320]
+
+function errorCode(error: unknown): string {
+  const code = (error as NodeJS.ErrnoException | null)?.code
+  return typeof code === 'string' ? code : ''
+}
+
+function pause(ms: number): void {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
+}
+
+function retryTransient<T>(operation: () => T): T {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return operation()
+    } catch (error) {
+      const delay = RETRY_DELAYS_MS[attempt]
+      if (delay === undefined || !TRANSIENT_ERRORS.has(errorCode(error))) {
+        throw error
+      }
+      pause(delay)
+    }
+  }
+}
+
 function readStored(directory: string): StoredConfig {
   try {
-    const parsed: unknown = JSON.parse(readFileSync(configPath(directory), 'utf8'))
+    const parsed: unknown = JSON.parse(retryTransient(() => readFileSync(configPath(directory), 'utf8')))
     return parsed && typeof parsed === 'object' ? (parsed as StoredConfig) : {}
   } catch {
     return {}
@@ -108,15 +135,18 @@ function writeStored(directory: string, config: AssistantConfig, encryptedKey: s
   try {
     mkdirSync(dirname(path), { recursive: true })
     // Replace the file in one step so a crash cannot leave a partial write.
-    writeFileSync(temporary, `${JSON.stringify(body, null, 2)}\n`, { encoding: 'utf8', mode: 0o600 })
-    renameSync(temporary, path)
-  } catch {
+    const content = `${JSON.stringify(body, null, 2)}\n`
+    retryTransient(() => writeFileSync(temporary, content, { encoding: 'utf8', mode: 0o600 }))
+    retryTransient(() => renameSync(temporary, path))
+  } catch (error) {
     try {
       rmSync(temporary, { force: true })
     } catch {
       // The temporary file holds no plain-text key.
     }
-    throw new Error('Assistant settings could not be saved.')
+    // The message carries only the error code.
+    const code = errorCode(error)
+    throw new Error(`Assistant settings could not be saved${code ? ` (${code})` : ''}.`, { cause: error })
   }
 }
 
@@ -165,7 +195,7 @@ export class AssistantConfigStore {
     }
 
     if (needsRewrite) {
-      this.rewrite(settings)
+      this.rewrite(settings, 'hostedApiKey' in stored)
     }
 
     const config = applyEnv({ ...settings, hostedApiKey: key }, this.env)
@@ -178,13 +208,20 @@ export class AssistantConfigStore {
   // supplied through the environment is never written to disk.
   async save(config: AssistantConfig, update: AssistantSettingsUpdate): Promise<AssistantConfig> {
     const next = { ...config }
+    const previous = this.encryptedKey
     if (update.clearHostedKey || update.hostedApiKey !== undefined) {
       delete next.hostedKeySessionOnly
       if (!(await this.protect(update.clearHostedKey ? '' : config.hostedApiKey))) {
         next.hostedKeySessionOnly = true
       }
     }
-    writeStored(this.directory, next, this.encryptedKey)
+    try {
+      writeStored(this.directory, next, this.encryptedKey)
+    } catch (error) {
+      // Stay in step with what is still on disk.
+      this.encryptedKey = previous
+      throw error
+    }
     return next
   }
 
@@ -201,13 +238,17 @@ export class AssistantConfigStore {
     }
   }
 
-  private rewrite(settings: AssistantConfig): void {
+  private rewrite(settings: AssistantConfig, hasPlainKey: boolean): void {
     try {
       writeStored(this.directory, settings, this.encryptedKey)
     } catch {
+      if (!hasPlainKey) {
+        // The older ciphertext is still usable, and rotation can happen next time.
+        return
+      }
       // If the file cannot be replaced, remove it so no plain-text key remains.
       try {
-        rmSync(configPath(this.directory), { force: true })
+        retryTransient(() => rmSync(configPath(this.directory), { force: true }))
       } catch {
         console.warn('Lightspeed could not remove an outdated assistant settings file.')
       }
