@@ -16,6 +16,16 @@ import {
 import { findAskTarget, snapshotChromeControl } from './context-ask'
 import { getIdeElements, renderIde } from './ide'
 import {
+  cleanIpcError,
+  getIdeReviewElements,
+  ideFingerprint,
+  renderIdeReview,
+  reviewStatus,
+  statusFromError,
+  type IdeReviewStatus
+} from './ide-review'
+import type { IdePublicState } from '../../shared/ide'
+import {
   currentBookmark,
   getLibraryElements,
   hideLibrary,
@@ -328,6 +338,10 @@ async function startAssistant(api: NonNullable<Window['lightspeed']>): Promise<v
   elements.form.addEventListener('submit', (event) => {
     event.preventDefault()
     const prompt = elements.input.value
+    if (pendingContext?.ide) {
+      sendWithIdeContext(api, elements, prompt, pendingContext)
+      return
+    }
     elements.input.value = ''
     const payload = pendingContext
       ? {
@@ -355,9 +369,86 @@ async function startAssistant(api: NonNullable<Window['lightspeed']>): Promise<v
 type PendingContext = {
   includePage: boolean
   chrome?: ChromeControlSnapshot
+  ide?: { reviewId: string; fingerprint: string | null; status: IdeReviewStatus }
 }
 
+type Api = NonNullable<Window['lightspeed']>
+
 let pendingContext: PendingContext | null = null
+let ideState: IdePublicState | null = null
+let previewRequest = 0
+let sendingIde = false
+
+function showIdeReview(): void {
+  const ide = pendingContext?.ide
+  renderIdeReview(getIdeReviewElements(), ide ? { status: ide.status, includePage: pendingContext?.includePage ?? false } : null)
+}
+
+function syncIdeReview(state: IdePublicState): void {
+  ideState = state
+  const ide = pendingContext?.ide
+  if (ide && !sendingIde) {
+    const next = reviewStatus(ide.fingerprint, ideFingerprint(state))
+    // Once stale, a preview stays stale until the user refreshes it.
+    ide.status = next === 'fresh' && ide.status !== 'fresh' ? 'changed' : next
+    showIdeReview()
+  }
+}
+
+function sendWithIdeContext(
+  api: Api,
+  elements: ReturnType<typeof getAssistantElements>,
+  prompt: string,
+  pending: PendingContext
+): void {
+  const ide = pending.ide
+  if (!ide || sendingIde) {
+    return
+  }
+  if (ide.status !== 'fresh') {
+    contextElements().panel.scrollIntoView({ block: 'nearest' })
+    return
+  }
+  sendingIde = true
+  elements.input.value = ''
+  void api
+    .sendAssistantMessage({ prompt, attachContext: true, includePage: pending.includePage, includeIde: true, reviewId: ide.reviewId })
+    .then(() => {
+      sendingIde = false
+      if (pendingContext === pending) {
+        clearPendingContext()
+      }
+    })
+    .catch((error: unknown) => {
+      sendingIde = false
+      elements.input.value = prompt
+      const status = statusFromError(error)
+      if (status) {
+        ide.status = status
+        showIdeReview()
+        contextElements().panel.scrollIntoView({ block: 'nearest' })
+        void api.getIdeState().then(syncIdeReview)
+        return
+      }
+      elements.status.textContent = cleanIpcError(error, 'The assistant request failed.')
+      if (ideState) {
+        syncIdeReview(ideState)
+      }
+    })
+}
+
+function requestWithIde(request: ContextRequest): ContextRequest {
+  return pendingContext?.ide ? { ...request, includeIde: true } : request
+}
+
+function previewOrReport(api: Api, request: ContextRequest): void {
+  void previewContext(api, request).catch((error: unknown) => {
+    const status = document.getElementById('assistant-status')
+    if (status) {
+      status.textContent = cleanIpcError(error, 'The context could not be read.')
+    }
+  })
+}
 
 function contextElements(): {
   panel: HTMLElement
@@ -387,6 +478,8 @@ function requireHtml(id: string): HTMLElement {
 
 function clearPendingContext(): void {
   pendingContext = null
+  previewRequest += 1
+  showIdeReview()
   const elements = contextElements()
   elements.panel.hidden = true
   elements.preview.textContent = ''
@@ -397,11 +490,21 @@ async function previewContext(
   request: ContextRequest
 ): Promise<void> {
   const elements = contextElements()
+  previewRequest += 1
+  const ticket = previewRequest
+  const fingerprint = ideFingerprint(ideState)
   const context = await api.previewAssistantContext(request)
+  if (ticket !== previewRequest) {
+    return
+  }
   pendingContext = {
     includePage: request.includePage,
-    chrome: request.chrome
+    chrome: request.chrome,
+    ide: context.reviewId
+      ? { reviewId: context.reviewId, fingerprint, status: reviewStatus(fingerprint, ideFingerprint(ideState)) }
+      : undefined
   }
+  showIdeReview()
   elements.preview.textContent = context.preview
   elements.panel.hidden = false
   document.getElementById('assistant-input')?.focus()
@@ -428,7 +531,7 @@ function startContextAsk(api: NonNullable<Window['lightspeed']>): void {
   const elements = contextElements()
 
   elements.askPage.addEventListener('click', () => {
-    void previewContext(api, { includePage: true }).catch((error: unknown) => {
+    void previewContext(api, requestWithIde({ includePage: true })).catch((error: unknown) => {
       const status = document.getElementById('assistant-status')
       if (status) {
         status.textContent = error instanceof Error ? error.message : 'The page context could not be read.'
@@ -438,6 +541,25 @@ function startContextAsk(api: NonNullable<Window['lightspeed']>): void {
 
   elements.cancel.addEventListener('click', () => {
     clearPendingContext()
+  })
+
+  const review = getIdeReviewElements()
+  review.togglePage.addEventListener('click', () => {
+    if (pendingContext?.ide) {
+      previewOrReport(api, { includePage: !pendingContext.includePage, includeIde: true, chrome: pendingContext.chrome })
+    }
+  })
+  review.refresh.addEventListener('click', () => {
+    if (pendingContext?.ide) {
+      previewOrReport(api, { includePage: pendingContext.includePage, includeIde: true, chrome: pendingContext.chrome })
+    }
+  })
+  requireHtml('ide-ask').addEventListener('click', () => {
+    previewOrReport(api, {
+      includePage: pendingContext?.includePage ?? false,
+      includeIde: true,
+      chrome: pendingContext?.chrome
+    })
   })
 
   document.addEventListener('contextmenu', (event) => {
@@ -473,7 +595,7 @@ function startContextAsk(api: NonNullable<Window['lightspeed']>): void {
     if (!chrome) {
       return
     }
-    void previewContext(api, { includePage: true, chrome }).catch((error: unknown) => {
+    void previewContext(api, requestWithIde({ includePage: true, chrome })).catch((error: unknown) => {
       const status = document.getElementById('assistant-status')
       if (status) {
         status.textContent = error instanceof Error ? error.message : 'The control context could not be read.'
@@ -640,16 +762,18 @@ async function startDownloads(api: NonNullable<Window['lightspeed']>): Promise<v
 
 async function startIde(api: NonNullable<Window['lightspeed']>): Promise<void> {
   const elements = getIdeElements()
-  renderIde(elements, await api.getIdeState())
-  api.onIdeState((state) => {
+  const show = (state: IdePublicState): void => {
     renderIde(elements, state)
-  })
+    syncIdeReview(state)
+  }
+  show(await api.getIdeState())
+  api.onIdeState(show)
 
   elements.connect.addEventListener('click', () => {
     void api
       .connectIde()
       .then(async (state) => {
-        renderIde(elements, state)
+        show(state)
         if (state.companionUrl) {
           await runCommand(() => api.createTab(state.companionUrl ?? undefined))
         }
@@ -663,7 +787,7 @@ async function startIde(api: NonNullable<Window['lightspeed']>): Promise<void> {
     void api
       .disconnectIde()
       .then((state) => {
-        renderIde(elements, state)
+        show(state)
       })
       .catch((error: unknown) => {
         elements.detail.textContent = error instanceof Error ? error.message : 'The IDE could not be disconnected.'
@@ -674,7 +798,7 @@ async function startIde(api: NonNullable<Window['lightspeed']>): Promise<void> {
     void api
       .sendIdeContext()
       .then((state) => {
-        renderIde(elements, state)
+        show(state)
         elements.detail.textContent = 'Sent the current page context and assistant reply to the IDE.'
       })
       .catch((error: unknown) => {

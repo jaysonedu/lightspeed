@@ -673,7 +673,21 @@ input {
 
 .ide-panel-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
+}
+
+.ide-panel-actions:not(:has(button:not([hidden]))) {
+  display: none;
+}
+
+.assistant-context .assistant-context-notice {
+  color: #f0b45a;
+  font-weight: 600;
+}
+
+.assistant-context-preview.stale {
+  opacity: 0.5;
 }
 
 .ide-context {

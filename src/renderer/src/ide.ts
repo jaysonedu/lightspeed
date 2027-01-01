@@ -8,6 +8,7 @@ export type IdeElements = {
   connect: HTMLButtonElement
   disconnect: HTMLButtonElement
   send: HTMLButtonElement
+  ask?: HTMLButtonElement
 }
 
 function requireElement<T extends HTMLElement>(id: string): T {
@@ -26,7 +27,8 @@ export function getIdeElements(): IdeElements {
     context: requireElement('ide-context'),
     connect: requireElement('ide-connect') as HTMLButtonElement,
     disconnect: requireElement('ide-disconnect') as HTMLButtonElement,
-    send: requireElement('ide-send') as HTMLButtonElement
+    send: requireElement('ide-send') as HTMLButtonElement,
+    ask: requireElement('ide-ask') as HTMLButtonElement
   }
 }
 
@@ -73,5 +75,8 @@ export function renderIde(elements: IdeElements, state: IdePublicState): void {
   } else {
     elements.context.hidden = true
     elements.context.textContent = ''
+  }
+  if (elements.ask) {
+    elements.ask.hidden = state.status !== 'connected' || elements.context.hidden
   }
 }
