@@ -105,7 +105,10 @@
               <p id="ide-detail" class="ide-detail">Connect to open the local companion page and start a handshake.</p>
               <p id="ide-token" class="ide-token" hidden></p>
               <pre id="ide-context" class="ide-context" hidden></pre>
-              <button id="ide-send" class="text-button" type="button" hidden>Send page and reply</button>
+              <div class="ide-panel-actions">
+                <button id="ide-send" class="text-button" type="button" hidden>Send page and reply</button>
+                <button id="ide-ask" class="text-button" type="button" hidden>Ask about IDE context</button>
+              </div>
             </section>
 
             <form id="assistant-settings" class="assistant-settings" hidden>
@@ -146,6 +149,11 @@
                 </div>
                 <button id="assistant-context-cancel" class="text-button" type="button">Cancel</button>
               </header>
+              <p id="assistant-context-notice" class="assistant-context-notice" role="alert" hidden></p>
+              <div id="assistant-context-actions" class="ide-panel-actions" hidden>
+                <button id="assistant-context-page" class="text-button" type="button">Add page context</button>
+                <button id="assistant-context-refresh" class="text-button" type="button" hidden>Refresh preview</button>
+              </div>
               <pre id="assistant-context-preview" class="assistant-context-preview"></pre>
             </section>
           </div>

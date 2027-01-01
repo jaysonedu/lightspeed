@@ -43,12 +43,23 @@ export function readHandshakeBody(body: Record<string, unknown>): {
   }
 }
 
-export function readIdeContext(body: Record<string, unknown>): IdeWorkspaceContext {
+export function readIdeContext(
+  body: Record<string, unknown>,
+  redact: (context: IdeWorkspaceContext) => IdeWorkspaceContext = (context) => context
+): IdeWorkspaceContext {
+  const text = (value: unknown): string => (typeof value === 'string' ? value : '')
+  // Redaction runs first so clipping cannot leave part of a secret behind.
+  const context = redact({
+    workspace: text(body.workspace),
+    file: text(body.file),
+    selection: text(body.selection),
+    notes: text(body.notes)
+  })
   return {
-    workspace: clip(body.workspace, 300),
-    file: clip(body.file, 500),
-    selection: clip(body.selection, 4000),
-    notes: clip(body.notes, 2000)
+    workspace: clip(context.workspace, 300),
+    file: clip(context.file, 500),
+    selection: clip(context.selection, 4000),
+    notes: clip(context.notes, 2000)
   }
 }
 

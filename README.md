@@ -53,6 +53,9 @@ Ask about page attaches the current title, URL, selection, and visible text. Rig
 4. On the companion page, paste the token and click **Connect**.
 5. Click **Send page and reply** to publish the current redacted page context and the last assistant reply.
 6. On the companion page, send workspace, file, selection, and notes back to the browser.
+7. Click **Ask about IDE context** to attach that context to your next question. Click **Add page context** in the preview, or **Ask about page**, to include the current page too.
+
+IDE context is sent only when you choose to include it, and the preview shows exactly what will be sent. Lightspeed redacts secrets such as quoted assignments, env file values, credentials in URLs, known token formats, and private key blocks, limits the size, and marks the content as untrusted data. If the IDE changes its context before you send, refresh and review the preview. If it disconnects, cancel the preview. Redaction is pattern based, so check the preview for anything sensitive.
 
 An IDE or its web UI can use the same local routes. The handshake, session token, and failure codes are documented in [docs/ide-bridge.md](docs/ide-bridge.md). Pairing tokens and session tokens are created at runtime and are not stored in the repository.
 
@@ -88,10 +91,11 @@ npm run test:downloads
 npm run test:layout
 npm run test:secrets
 npm run test:download-safety
+npm run test:ide-context
 npm run test:live-model
 ```
 
-`npm run test:window`, `npm run test:ide`, `npm run test:library`, `npm run test:downloads`, `npm run test:layout`, `npm run test:secrets`, and `npm run test:download-safety` need a build first. The window tests launch the real desktop window, drive tabs, navigation, and the assistant panel, and talk to a fake local model. The IDE page checks open the companion page in that window and cover the handshake, page context, the assistant reply, IDE context, bad tokens, and disconnect. The library window tests cover empty history and bookmarks, search, reopen, clear, and redacted screen context. The download window tests cover an empty list, progress, cancel, open, show in folder, and clearing finished items without deleting files. The layout window tests confirm the chat, input, and Send button stay on screen at the default and minimum window sizes. The secret storage window tests cover key migration, saving, restart, clearing, and leak checks. The download safety window tests cover cancelling and confirming risky files, with file opening stubbed out. `npm run test:live-model` checks a local open-source model when one is already running and skips cleanly when none is installed.
+`npm run test:window`, `npm run test:ide`, `npm run test:library`, `npm run test:downloads`, `npm run test:layout`, `npm run test:secrets`, `npm run test:download-safety`, and `npm run test:ide-context` need a build first. The window tests launch the real desktop window, drive tabs, navigation, and the assistant panel, and talk to a fake local model. The IDE page checks open the companion page in that window and cover the handshake, page context, the assistant reply, IDE context, bad tokens, and disconnect. The library window tests cover empty history and bookmarks, search, reopen, clear, and redacted screen context. The download window tests cover an empty list, progress, cancel, open, show in folder, and clearing finished items without deleting files. The layout window tests confirm the chat, input, and Send button stay on screen at the default and minimum window sizes. The secret storage window tests cover key migration, saving, restart, clearing, and leak checks. The download safety window tests cover cancelling and confirming risky files, with file opening stubbed out. The IDE context window tests cover previewing, combining, redacting, and sending IDE context, and blocking stale context. `npm run test:live-model` checks a local open-source model when one is already running and skips cleanly when none is installed.
 
 ## Project layout
 

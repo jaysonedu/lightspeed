@@ -9,6 +9,19 @@ export const CONTEXT_LIMITS = {
 
 export const REDACTED = '[redacted]'
 
+export const IDE_CONTEXT_LIMITS = {
+  client: 80,
+  workspace: 200,
+  file: 300,
+  selection: 4000,
+  notes: 1500,
+  total: 6000
+} as const
+
+export const IDE_CONTEXT_CHANGED = 'The IDE context changed after you reviewed it.'
+export const IDE_CONTEXT_GONE = 'The IDE disconnected or cleared its context.'
+export const IDE_CONTEXT_UNREVIEWED = 'Review the IDE context before sending it.'
+
 export type PageFieldSnapshot = {
   type: string
   name: string
@@ -50,14 +63,27 @@ export type ChromeContext = {
   value: string
 }
 
+export type IdeContext = {
+  client: string
+  workspace: string
+  file: string
+  selection: string
+  notes: string
+  truncated: boolean
+}
+
 export type AssistantContext = {
   page: PageContext | null
   chrome: ChromeContext | null
+  ide?: IdeContext
+  // Identifies the snapshot the main process holds for this preview.
+  reviewId?: string
   preview: string
 }
 
 export type ContextRequest = {
   includePage: boolean
+  includeIde?: boolean
   chrome?: ChromeControlSnapshot
 }
 
@@ -65,5 +91,7 @@ export type SendAssistantPayload = {
   prompt: string
   attachContext?: boolean
   includePage?: boolean
+  includeIde?: boolean
+  reviewId?: string
   chrome?: ChromeControlSnapshot
 }

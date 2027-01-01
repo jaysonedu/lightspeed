@@ -4,6 +4,7 @@ import type { ContextRequest, SendAssistantPayload } from '../../shared/context'
 import { IPC_CHANNELS } from '../../shared/ipc'
 import { sessionFor } from '../browser/register-ipc'
 import { collectAssistantContext } from '../context/collect'
+import { IdeContextReviews, type IdeSource } from '../context/ide-context'
 import { sanitizeChromeControl } from '../context/sanitize'
 import { ChatSession } from './chat-session'
 import { AssistantConfigStore } from './config'
@@ -34,6 +35,8 @@ function readSendPayload(value: unknown): SendAssistantPayload {
     prompt: payload.prompt,
     attachContext: payload.attachContext === true,
     includePage: payload.includePage !== false,
+    includeIde: payload.includeIde === true,
+    reviewId: typeof payload.reviewId === 'string' ? payload.reviewId : undefined,
     chrome: sanitizeChromeControl(payload.chrome)
   }
 }
@@ -45,6 +48,7 @@ function readContextRequest(value: unknown): ContextRequest {
   const request = value as Record<string, unknown>
   return {
     includePage: request.includePage !== false,
+    includeIde: request.includeIde === true,
     chrome: sanitizeChromeControl(request.chrome)
   }
 }
@@ -90,7 +94,12 @@ export function publishAssistant(window: BrowserWindow, event: unknown): void {
   }
 }
 
-export function registerAssistantIpc(getWindows: () => BrowserWindow[]): void {
+export function registerAssistantIpc(
+  getWindows: () => BrowserWindow[],
+  ideSource: () => IdeSource | null = () => null
+): void {
+  const reviews = new IdeContextReviews(ideSource, () => requireSession().getSecrets())
+
   ipcMain.handle(IPC_CHANNELS.getAssistantState, async () => requireSession().refreshModels())
 
   ipcMain.handle(IPC_CHANNELS.updateAssistantSettings, async (_event, update: unknown) => {
@@ -99,6 +108,15 @@ export function registerAssistantIpc(getWindows: () => BrowserWindow[]): void {
 
   ipcMain.handle(IPC_CHANNELS.sendAssistantMessage, async (event, payload: unknown) => {
     const message = readSendPayload(payload)
+    if (message.includeIde || message.reviewId !== undefined) {
+      const reviewed = reviews.resolve(message.reviewId)
+      const reply = requireSession().send(message.prompt, reviewed)
+      // send() starts streaming synchronously, so a rejected prompt keeps the review.
+      if (requireSession().getSnapshot().status === 'streaming') {
+        reviews.release()
+      }
+      return reply
+    }
     const context = message.attachContext
       ? await collectAssistantContext(sessionFor(event.sender).manager, {
           includePage: message.includePage !== false,
@@ -110,7 +128,13 @@ export function registerAssistantIpc(getWindows: () => BrowserWindow[]): void {
 
   ipcMain.handle(IPC_CHANNELS.previewAssistantContext, async (event, request: unknown) => {
     const manager = sessionFor(event.sender).manager
-    return collectAssistantContext(manager, readContextRequest(request), requireSession().getSecrets())
+    const parsed = readContextRequest(request)
+    const collect = () => collectAssistantContext(manager, parsed, requireSession().getSecrets())
+    if (parsed.includeIde) {
+      return reviews.preview(collect)
+    }
+    reviews.release()
+    return collect()
   })
 
   ipcMain.handle(IPC_CHANNELS.cancelAssistant, () => requireSession().cancel())

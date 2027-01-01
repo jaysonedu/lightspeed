@@ -6,6 +6,7 @@ import {
   IDE_PROTOCOL,
   type IdePublicState
 } from '../../shared/ide'
+import { redactIdeContext } from '../context/ide-context'
 import { COMPANION_HTML, COMPANION_JS } from './companion-page'
 import {
   isLoopbackOrigin,
@@ -20,6 +21,7 @@ export type IdeBridgeOptions = IdeSessionOptions & {
   host?: string
   port?: number
   requestTimeoutMs?: number
+  secrets?: () => readonly string[]
 }
 
 export class IdeBridge {
@@ -29,12 +31,14 @@ export class IdeBridge {
   private readonly host: string
   private readonly requestedPort: number
   private readonly requestTimeoutMs: number
+  private readonly secrets: () => readonly string[]
 
   constructor(options: IdeBridgeOptions = {}) {
     this.session = new IdeSession(options)
     this.host = options.host ?? IDE_LOOPBACK_HOST
     this.requestedPort = options.port ?? 0
     this.requestTimeoutMs = options.requestTimeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS
+    this.secrets = options.secrets ?? (() => [])
   }
 
   getPublicState(): IdePublicState {
@@ -143,7 +147,9 @@ export class IdeBridge {
         return
       }
       if (request.method === 'POST' && url.pathname === '/v1/ide-context') {
-        const context = readIdeContext(parseJsonBody(await this.readBody(request)))
+        const body = parseJsonBody(await this.readBody(request))
+        const { id, token } = this.session.requireSession(sessionToken)
+        const context = readIdeContext(body, (raw) => redactIdeContext(raw, [...this.secrets(), token, id]))
         this.session.receiveIdeContext(sessionToken, context)
         this.write(response, 200, { ok: true }, origin)
         return
