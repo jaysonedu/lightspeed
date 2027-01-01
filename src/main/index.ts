@@ -1,7 +1,7 @@
 import { app, BrowserWindow, ipcMain, protocol } from 'electron'
 import { APP_ID, getAppInfo } from '../shared/app-info'
 import { IPC_CHANNELS } from '../shared/ipc'
-import { createMainWindow } from './create-window'
+import { createMainWindow, loadMainWindow } from './create-window'
 import { createAssistantSession, registerAssistantIpc } from './assistant/register-ipc'
 import { attachBrowserSession, registerBrowserIpc } from './browser/register-ipc'
 import { createBrowserSession } from './browser/session'
@@ -31,6 +31,7 @@ async function openWindow(): Promise<void> {
   const window = createMainWindow()
   const session = await createBrowserSession(window)
   attachBrowserSession(session)
+  loadMainWindow(window)
 }
 
 app.whenReady().then(() => {
