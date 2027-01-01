@@ -282,6 +282,14 @@ async function run() {
     await check('IDE connected with preview')
     await click(client, '#assistant-settings-toggle')
     await check('IDE connected with preview and settings')
+    await click(client, '#assistant-settings-toggle')
+
+    await click(client, '#ide-ask')
+    await waitFor(async () => (await text(client, '#assistant-context-preview')).includes('UNTRUSTED IDE DATA'), 10000, 'IDE preview')
+    await check('IDE context preview', '#assistant-context')
+    await post('/v1/ide-context', { workspace: 'demo', notes: 'Changed note. '.repeat(60) }, sessionToken)
+    await waitFor(async () => (await text(client, '#assistant-context-notice')).includes('changed'), 10000, 'stale notice')
+    await check('Stale IDE context preview', '#assistant-context')
 
     console.log(`Layout window tests passed (${checks} checks).`)
   } catch (error) {

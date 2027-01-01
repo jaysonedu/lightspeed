@@ -178,11 +178,11 @@ describe('IDE context review', () => {
 
   it('rejects after disconnect, expiry, clearing, or reconnecting', async () => {
     const { reviews, connect, session, clock } = setup()
-    let token = connect()
+    connect()
     let shown = await reviews.preview(none)
     session.disconnect()
     expect(() => reviews.resolve(shown.reviewId)).toThrow(IDE_CONTEXT_GONE)
-    token = connect()
+    const token = connect()
     expect(() => reviews.resolve(shown.reviewId)).toThrow(IDE_CONTEXT_CHANGED)
     shown = await reviews.preview(none)
     session.receiveIdeContext(token, { workspace: '', file: '', selection: '', notes: '' })
