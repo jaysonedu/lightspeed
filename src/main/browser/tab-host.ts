@@ -6,6 +6,7 @@ export type TabHostEvents = {
   onLoading: (isLoading: boolean) => void
   onHistory: (state: { canGoBack: boolean; canGoForward: boolean }) => void
   onFail: (error: string) => void
+  onSelection?: () => void
 }
 
 export type TabHandle = {
@@ -19,6 +20,8 @@ export type TabHandle = {
   getURL: () => string
   getTitle: () => string
   readPage: () => Promise<unknown>
+  readMemory?: () => Promise<unknown>
+  readSelection?: () => Promise<unknown>
   setVisible: (visible: boolean) => void
   setBounds: (bounds: ViewportBounds) => void
   destroy: () => void

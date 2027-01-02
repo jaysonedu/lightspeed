@@ -16,6 +16,8 @@ export class TabManager {
   private viewport: ViewportBounds = { x: 0, y: 0, width: 0, height: 0 }
   private readonly listeners = new Set<(snapshot: BrowserSnapshot) => void>()
   private readonly chains = new Map<string, Promise<unknown>>()
+  private readonly actionListeners = new Set<(tabId: string, action: 'back' | 'forward' | 'reload') => void>()
+  private readonly selectionListeners = new Set<(tabId: string) => void>()
 
   constructor(private readonly host: TabHost) {}
 
@@ -24,6 +26,18 @@ export class TabManager {
     return () => {
       this.listeners.delete(listener)
     }
+  }
+
+  onAction(listener: (tabId: string, action: 'back' | 'forward' | 'reload') => void): void {
+    this.actionListeners.add(listener)
+  }
+
+  onSelection(listener: (tabId: string) => void): void {
+    this.selectionListeners.add(listener)
+  }
+
+  private acted(tabId: string, action: 'back' | 'forward' | 'reload'): void {
+    for (const listener of this.actionListeners) listener(tabId, action)
   }
 
   getSnapshot(): BrowserSnapshot {
@@ -51,7 +65,10 @@ export class TabManager {
       onTitle: (title) => this.patch(id, { title: title.trim() || titleFromUrl(this.tabs.get(id)?.snapshot.url ?? '') }),
       onLoading: (isLoading) => this.patch(id, { isLoading }),
       onHistory: ({ canGoBack, canGoForward }) => this.patch(id, { canGoBack, canGoForward }),
-      onFail: (error) => this.patch(id, { error, isLoading: false })
+      onFail: (error) => this.patch(id, { error, isLoading: false }),
+      onSelection: () => {
+        for (const listener of this.selectionListeners) listener(id)
+      }
     })
 
     this.tabs.set(id, {
@@ -146,6 +163,7 @@ export class TabManager {
       if (!tab.handle.canGoBack()) {
         return this.fail('This tab has no earlier page.')
       }
+      this.acted(tabId, 'back')
       tab.handle.goBack()
       this.refreshHistory(tabId)
       return this.ok()
@@ -161,6 +179,7 @@ export class TabManager {
       if (!tab.handle.canGoForward()) {
         return this.fail('This tab has no later page.')
       }
+      this.acted(tabId, 'forward')
       tab.handle.goForward()
       this.refreshHistory(tabId)
       return this.ok()
@@ -173,6 +192,7 @@ export class TabManager {
       if (!tab) {
         return this.fail('That tab is no longer open.')
       }
+      this.acted(tabId, 'reload')
       tab.snapshot = { ...tab.snapshot, isLoading: true, error: null }
       tab.handle.reload()
       this.emit()
@@ -191,10 +211,11 @@ export class TabManager {
   }
 
   getActiveTab(): { handle: TabHandle; snapshot: TabSnapshot } | null {
-    if (!this.activeTabId) {
-      return null
-    }
-    const tab = this.tabs.get(this.activeTabId)
+    return this.activeTabId ? this.getTab(this.activeTabId) : null
+  }
+
+  getTab(tabId: string): { handle: TabHandle; snapshot: TabSnapshot } | null {
+    const tab = this.tabs.get(tabId)
     return tab ? { handle: tab.handle, snapshot: { ...tab.snapshot } } : null
   }
 
@@ -206,6 +227,8 @@ export class TabManager {
     this.order.length = 0
     this.activeTabId = null
     this.listeners.clear()
+    this.actionListeners.clear()
+    this.selectionListeners.clear()
     this.chains.clear()
   }
 
