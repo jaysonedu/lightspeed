@@ -41,6 +41,14 @@ Leave the provider on **Local model**. Open Settings only if the endpoint or mod
 
 Copy `.env.example` if you prefer environment overrides.
 
+## Session memory
+
+While session memory is on, every question you ask comes with the current page and the parts of this browsing session that relate to it. You can ask "what website am i currently on" or about a page you read earlier without attaching anything. Open **Session context used** under a message to see what was sent.
+
+Lightspeed remembers visited pages and their text, open tabs, back, forward, and reload, tab changes, web searches, selected text, downloads, and bookmarks. This stays in memory and ends when the window closes. Form fields and editable areas are never read, pages with a password or payment field contribute only their title and address, URL query strings are dropped, and secrets are redacted.
+
+**Pause** stops recording and sharing. **Clear** forgets the session, and pages already open stay excluded until you navigate. Clearing history also clears session memory. Memory is on by default for a local model and off for a hosted provider, and that choice is remembered.
+
 ## Page and chrome context
 
 Ask about page attaches the current title, URL, selection, and visible text. Right-click a chrome control, or focus it and press Shift+F10, to ask about that control. The assistant panel shows the redacted context before it is sent. Password fields and secret-looking values are removed from that snapshot.
@@ -92,16 +100,17 @@ npm run test:layout
 npm run test:secrets
 npm run test:download-safety
 npm run test:ide-context
+npm run test:session-memory
 npm run test:live-model
 ```
 
-`npm run test:window`, `npm run test:ide`, `npm run test:library`, `npm run test:downloads`, `npm run test:layout`, `npm run test:secrets`, `npm run test:download-safety`, and `npm run test:ide-context` need a build first. The window tests launch the real desktop window, drive tabs, navigation, and the assistant panel, and talk to a fake local model. The IDE page checks open the companion page in that window and cover the handshake, page context, the assistant reply, IDE context, bad tokens, and disconnect. The library window tests cover empty history and bookmarks, search, reopen, clear, and redacted screen context. The download window tests cover an empty list, progress, cancel, open, show in folder, and clearing finished items without deleting files. The layout window tests confirm the chat, input, and Send button stay on screen at the default and minimum window sizes. The secret storage window tests cover key migration, saving, restart, clearing, and leak checks. The download safety window tests cover cancelling and confirming risky files, with file opening stubbed out. The IDE context window tests cover previewing, combining, redacting, and sending IDE context, and blocking stale context. `npm run test:live-model` checks a local open-source model when one is already running and skips cleanly when none is installed.
+`npm run test:window`, `npm run test:ide`, `npm run test:library`, `npm run test:downloads`, `npm run test:layout`, `npm run test:secrets`, `npm run test:download-safety`, `npm run test:ide-context`, and `npm run test:session-memory` need a build first. The window tests launch the real desktop window, drive tabs, navigation, and the assistant panel, and talk to a fake local model. The IDE page checks open the companion page in that window and cover the handshake, page context, the assistant reply, IDE context, bad tokens, and disconnect. The library window tests cover empty history and bookmarks, search, reopen, clear, and redacted screen context. The download window tests cover an empty list, progress, cancel, open, show in folder, and clearing finished items without deleting files. The layout window tests confirm the chat, input, and Send button stay on screen at the default and minimum window sizes. The secret storage window tests cover key migration, saving, restart, clearing, and leak checks. The download safety window tests cover cancelling and confirming risky files, with file opening stubbed out. The IDE context window tests cover previewing, combining, redacting, and sending IDE context, and blocking stale context. The session memory window tests cover automatic context, retrieval, redaction, pause, clear, and single-instance startup. `npm run test:live-model` checks a local open-source model when one is already running and skips cleanly when none is installed.
 
 ### Live model check in CI
 
 The **Live model (Ollama)** job in `.github/workflows/ci.yml` runs `qwen2.5:1.5b` (Apache 2.0, about 1 GB) on CPU with Ollama 0.40.26. The Ollama archive and the model weights are pinned by SHA-256, and the model is cached between runs. To upgrade, change the version or model together with its digest.
 
-The job sets `LIGHTSPEED_REQUIRE_LIVE_MODEL=1`, so a missing server or model fails the check. In that mode the check needs a build and drives the real app. It confirms that the model is listed, that a reply arrives in several streamed chunks, and that an answer uses a fact found only on a test page. Matching ignores case and wording, and the check tries a second question if the first answer misses. Each reply is logged. `LIGHTSPEED_LOCAL_MODEL` selects the model and `LIGHTSPEED_LIVE_MODEL_TIMEOUT_MS` limits each reply.
+The job sets `LIGHTSPEED_REQUIRE_LIVE_MODEL=1`, so a missing server or model fails the check. In that mode the check needs a build and drives the real app. It confirms that the model is listed, that a reply arrives in several streamed chunks, and that an answer uses a fact found only on a test page. Matching ignores case and wording, and the check tries a second question if the first answer misses. It also asks about the current page and an earlier page with no context attached. Each reply is logged. `LIGHTSPEED_LOCAL_MODEL` selects the model and `LIGHTSPEED_LIVE_MODEL_TIMEOUT_MS` limits each reply.
 
 ## Project layout
 
