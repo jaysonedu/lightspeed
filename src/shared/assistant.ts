@@ -6,6 +6,8 @@ export type ChatMessage = {
   id: string
   role: Exclude<ChatRole, 'system'>
   content: string
+  // Browsing data that was sent along with this message.
+  context?: string
 }
 
 export type AssistantStatus = 'idle' | 'streaming' | 'error'
