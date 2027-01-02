@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { claimSingleInstance, quitWithDeadline } from '../src/main/lifecycle'
+import { claimSingleInstance, quitWithDeadline, showWhenReady } from '../src/main/lifecycle'
 
 function fakeApp(locked: boolean) {
   const app = {
@@ -47,5 +47,33 @@ describe('app lifecycle', () => {
     expect(app.exit).not.toHaveBeenCalled()
     vi.advanceTimersByTime(100)
     expect(app.exit).toHaveBeenCalledWith(0)
+  })
+})
+
+describe('showing the main window', () => {
+  function fakeWindow() {
+    const on: Record<string, () => void> = {}
+    const once = (event: string, listener: () => void) => (on[event] = listener)
+    return { on, once, webContents: { once }, isDestroyed: () => false, isVisible: () => false, show: vi.fn() }
+  }
+
+  it('shows once on first paint', () => {
+    vi.useFakeTimers()
+    const window = fakeWindow()
+    showWhenReady(window, 100)
+    window.on['ready-to-show']!()
+    window.on['did-finish-load']!()
+    vi.advanceTimersByTime(100)
+    expect(window.show).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows after load when first paint is never reported', () => {
+    vi.useFakeTimers()
+    const window = fakeWindow()
+    showWhenReady(window, 100)
+    window.on['did-finish-load']!()
+    expect(window.show).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(100)
+    expect(window.show).toHaveBeenCalledTimes(1)
   })
 })

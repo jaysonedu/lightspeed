@@ -1,5 +1,6 @@
 import { join } from 'node:path'
 import { BrowserWindow } from 'electron'
+import { showWhenReady } from './lifecycle'
 import { resolvePreloadPath } from './preload-path'
 import { createMainWindowOptions } from './window-options'
 
@@ -8,9 +9,7 @@ export function createMainWindow(): BrowserWindow {
     createMainWindowOptions(resolvePreloadPath(join(__dirname, '../preload')))
   )
 
-  window.on('ready-to-show', () => {
-    window.show()
-  })
+  showWhenReady(window)
 
   return window
 }
