@@ -91,6 +91,7 @@ export function groundedProblem(testCase, { prompt, reply, status, error }) {
 
 // Asked without attaching any context, after visiting page 0 and then page 2.
 export const SESSION_CASES = [
-  { question: 'what website am i currently on', expected: /harbor|ferry/i },
-  { question: 'On the page I visited earlier, in which city is the Zorvath Observatory located?', expected: /quill\s*-?\s*mere/i }
+  // Naming the host is as valid as naming the page.
+  { question: 'what website am i currently on', sent: 'Title: Harbor ferry', expected: /harbor|ferry|127\.0\.0\.1|localhost|port alder|vessik/i },
+  { question: 'On the page I visited earlier, in which city is the Zorvath Observatory located?', sent: 'Quillmere', expected: /quill\s*-?\s*mere/i }
 ]

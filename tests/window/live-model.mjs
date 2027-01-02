@@ -93,6 +93,7 @@ await runSuite(
       const result = {
         chunks,
         prompt: state.messages.at(-2)?.content ?? '',
+        context: state.messages.at(-2)?.context ?? '',
         reply: state.messages.at(-1)?.content ?? '',
         status: state.status,
         error: state.error
@@ -135,9 +136,10 @@ await runSuite(
       await waitFor(async () => (await app.text('#status-page')) === GROUNDED_CASES[index].title, 15000, GROUNDED_CASES[index].title)
       await new Promise((resolve) => setTimeout(resolve, 1500))
     }
-    for (const { question, expected } of SESSION_CASES) {
+    for (const { question, sent, expected } of SESSION_CASES) {
       await check(`session awareness: ${question}`, async () => {
         let result = await ask(question)
+        assert(result.context.includes(sent), `The session context is missing "${sent}": ${result.context}`)
         if (!expected.test(result.reply)) result = await ask(question)
         assert(result.status === 'idle' && expected.test(result.reply), `Unexpected reply: ${result.error || result.reply}`)
       })

@@ -63,6 +63,9 @@ describe('live model check', () => {
   it('has session cases grounded in the pages', () => {
     expect(SESSION_CASES[0].expected.test(GROUNDED_CASES[2].title)).toBe(true)
     expect(SESSION_CASES[1].expected.test(GROUNDED_CASES[0].text)).toBe(true)
+    expect(SESSION_CASES[0].expected.test('You are on 127.0.0.1:34181.')).toBe(true)
+    expect(SESSION_CASES[0].sent).toContain(GROUNDED_CASES[2].title)
+    expect(GROUNDED_CASES[0].text).toContain(SESSION_CASES[1].sent)
     for (const item of SESSION_CASES) expect(item.expected.test(item.question)).toBe(false)
   })
 
