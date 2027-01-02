@@ -15,6 +15,7 @@ import {
 } from './assistant'
 import { findAskTarget, snapshotChromeControl } from './context-ask'
 import { getIdeElements, renderIde } from './ide'
+import { getMemoryElements, renderMemory } from './memory'
 import {
   cleanIpcError,
   getIdeReviewElements,
@@ -228,6 +229,19 @@ async function startChrome(): Promise<void> {
 
   await startAssistant(api)
   startContextAsk(api)
+  const memory = getMemoryElements()
+  const showMemory = (state: Awaited<ReturnType<typeof api.getSessionMemory>>): void => renderMemory(memory, state)
+  api.onSessionMemory(showMemory)
+  showMemory(await api.getSessionMemory())
+  memory.toggle.addEventListener('click', () => {
+    void api.setSessionMemory(memory.toggle.dataset.enabled !== 'true').then(showMemory)
+  })
+  memory.clear.addEventListener('click', () => {
+    void api.clearSessionMemory().then((state) => {
+      showMemory(state)
+      memory.status.textContent = state.enabled ? 'Session memory cleared' : 'Cleared · paused'
+    })
+  })
   await startIde(api)
   await startLibrary(api)
   await startDownloads(api)

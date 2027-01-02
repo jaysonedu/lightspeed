@@ -2,6 +2,8 @@ import type { BrowserWindow } from 'electron'
 import { HOME_URL } from '../../shared/browser'
 import { getLibraryStore, publishLibrary } from '../library/register-ipc'
 import { VisitRecorder } from '../library/visits'
+import { attachSessionMemory } from '../memory/register-ipc'
+import type { SessionTracker } from '../memory/tracker'
 import { ElectronTabHost } from './electron-tab-host'
 import { fallbackViewport, normalizeViewport } from './layout'
 import { TabManager } from './tab-manager'
@@ -9,6 +11,7 @@ import { TabManager } from './tab-manager'
 export type BrowserSession = {
   manager: TabManager
   window: BrowserWindow
+  tracker: SessionTracker
 }
 
 export async function createBrowserSession(window: BrowserWindow): Promise<BrowserSession> {
@@ -26,6 +29,7 @@ export async function createBrowserSession(window: BrowserWindow): Promise<Brows
     }
   }
 
+  const tracker = attachSessionMemory(window, manager)
   const visits = new VisitRecorder(getLibraryStore())
   manager.onChange(() => {
     publish()
@@ -48,5 +52,5 @@ export async function createBrowserSession(window: BrowserWindow): Promise<Brows
   await manager.createTab(HOME_URL)
   publish()
   visits.observe(manager.getSnapshot())
-  return { manager, window }
+  return { manager, window, tracker }
 }

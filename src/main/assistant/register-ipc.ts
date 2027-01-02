@@ -117,6 +117,10 @@ export function registerAssistantIpc(
       }
       return reply
     }
+    if (!message.attachContext && message.prompt.trim()) {
+      const session = await sessionFor(event.sender).tracker.contextFor(message.prompt)
+      return requireSession().send(message.prompt, null, session)
+    }
     const context = message.attachContext
       ? await collectAssistantContext(sessionFor(event.sender).manager, {
           includePage: message.includePage !== false,

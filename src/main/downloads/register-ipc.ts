@@ -78,7 +78,7 @@ function result(run: () => void): DownloadActionResult {
   }
 }
 
-function attachDownload(item: DownloadItem, getWindows: () => BrowserWindow[]): void {
+function attachDownload(item: DownloadItem, getWindows: () => BrowserWindow[], onDone?: (filename: string) => void): void {
   const filename = sanitizeDownloadFilename(item.getFilename() || basename(item.getURL()) || 'download')
   const savePath = uniqueDownloadPath(
     downloadDirectory,
@@ -104,6 +104,7 @@ function attachDownload(item: DownloadItem, getWindows: () => BrowserWindow[]): 
     reservedPaths.delete(savePath)
     const next = state === 'completed' ? 'completed' : state === 'cancelled' ? 'cancelled' : 'interrupted'
     requireManager().finish(entry.id, next)
+    if (next === 'completed') onDone?.(basename(savePath))
     publish(getWindows)
   })
 }
@@ -123,9 +124,9 @@ export function createDownloadServices(
   })
 }
 
-export function registerDownloadIpc(getWindows: () => BrowserWindow[]): void {
+export function registerDownloadIpc(getWindows: () => BrowserWindow[], onDone?: (filename: string) => void): void {
   session.defaultSession.on('will-download', (_event, item) => {
-    attachDownload(item, getWindows)
+    attachDownload(item, getWindows, onDone)
   })
 
   ipcMain.handle(IPC_CHANNELS.getDownloadState, () => requireStore().getSnapshot())

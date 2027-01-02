@@ -41,7 +41,10 @@ export function publishLibrary(window: BrowserWindow): void {
   }
 }
 
-export function registerLibraryIpc(getWindows: () => BrowserWindow[]): void {
+export function registerLibraryIpc(
+  getWindows: () => BrowserWindow[],
+  hooks: { onBookmark?: (title: string, url: string) => void; onClearHistory?: () => void } = {}
+): void {
   const publish = (): void => {
     for (const window of getWindows()) {
       publishLibrary(window)
@@ -61,6 +64,7 @@ export function registerLibraryIpc(getWindows: () => BrowserWindow[]): void {
   ipcMain.handle(IPC_CHANNELS.clearHistory, () => {
     const result = asResult(() => {
       requireStore().clearHistory()
+      hooks.onClearHistory?.()
     })
     publish()
     return result
@@ -72,7 +76,10 @@ export function registerLibraryIpc(getWindows: () => BrowserWindow[]): void {
         throw new Error('The bookmark is missing a page.')
       }
       const value = payload as Record<string, unknown>
-      requireStore().addBookmark(typeof value.title === 'string' ? value.title : '', typeof value.url === 'string' ? value.url : '')
+      const title = typeof value.title === 'string' ? value.title : ''
+      const url = typeof value.url === 'string' ? value.url : ''
+      requireStore().addBookmark(title, url)
+      hooks.onBookmark?.(title, url)
     })
     publish()
     return result

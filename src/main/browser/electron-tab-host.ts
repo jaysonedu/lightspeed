@@ -2,6 +2,9 @@ import { WebContentsView, type BrowserWindow } from 'electron'
 import { SECURE_WEB_PREFERENCES, assertSecureWebPreferences } from '../../shared/security'
 import type { ViewportBounds } from '../../shared/browser'
 import { PAGE_CONTEXT_SCRIPT } from '../context/page-script'
+import { MEMORY_PAGE_SCRIPT, MEMORY_WAIT_SELECTION_SCRIPT } from '../memory/page-script'
+
+const MEMORY_WORLD = 1001
 import type { TabHandle, TabHost, TabHostEvents } from './tab-host'
 
 const PAGE_PREFERENCES = {
@@ -57,8 +60,37 @@ export class ElectronTabHost implements TabHost {
       events.onFail(errorDescription || `The page failed to load (${errorCode}).`)
     })
 
+    // An isolated world keeps page scripts from tampering with these reads.
+    const readIsolated = (code: string): Promise<unknown> =>
+      contents.isDestroyed() ? Promise.resolve(null) : contents.executeJavaScriptInIsolatedWorld(MEMORY_WORLD, [{ code }])
+
+    let loads = 0
+    let latest: unknown = null
+    const watchSelection = (load: number): void => {
+      readIsolated(MEMORY_WAIT_SELECTION_SCRIPT).then(
+        (value) => {
+          if (load !== loads || contents.isDestroyed()) return
+          latest = value
+          events.onSelection?.()
+          watchSelection(load)
+        },
+        () => undefined
+      )
+    }
+    contents.on('dom-ready', () => {
+      loads += 1
+      latest = null
+      if (/^https?:/.test(contents.getURL())) watchSelection(loads)
+    })
+
     return {
       id,
+      readMemory: () => readIsolated(MEMORY_PAGE_SCRIPT),
+      readSelection: async () => {
+        const value = latest
+        latest = null
+        return value
+      },
       loadURL: async (url) => {
         await contents.loadURL(url)
       },

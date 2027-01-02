@@ -8,6 +8,9 @@ import { createBrowserSession } from './browser/session'
 import { createIdeBridge, getIdeSource, registerIdeIpc, stopIdeBridge } from './ide/register-ipc'
 import { createDownloadServices, registerDownloadIpc } from './downloads/register-ipc'
 import { createLibraryStore, registerLibraryIpc } from './library/register-ipc'
+import { claimSingleInstance, quitWithDeadline } from './lifecycle'
+import { clearSessionMemory, recordActivity, registerMemoryIpc } from './memory/register-ipc'
+import { cleanUrl } from './memory/sanitize'
 import { newTabResponse } from './new-tab-page'
 
 protocol.registerSchemesAsPrivileged([
@@ -29,6 +32,9 @@ function registerIpc(): void {
   registerBrowserIpc()
 }
 
+let ready = false
+let relaunchAfterQuit: (() => void) | undefined
+
 async function openWindow(): Promise<void> {
   const window = createMainWindow()
   const session = await createBrowserSession(window)
@@ -36,7 +42,16 @@ async function openWindow(): Promise<void> {
   loadMainWindow(window)
 }
 
-app.whenReady().then(async () => {
+const primary = claimSingleInstance(
+  app,
+  () => BrowserWindow.getAllWindows(),
+  () => {
+    if (ready) void openWindow()
+    else relaunchAfterQuit?.()
+  }
+)
+
+if (primary) app.whenReady().then(async () => {
   protocol.handle('lightspeed', (request) => {
     const url = new URL(request.url)
     if (url.hostname === 'newtab') {
@@ -52,8 +67,13 @@ app.whenReady().then(async () => {
   registerIpc()
   registerAssistantIpc(() => BrowserWindow.getAllWindows(), getIdeSource)
   registerIdeIpc(() => BrowserWindow.getAllWindows())
-  registerLibraryIpc(() => BrowserWindow.getAllWindows())
-  registerDownloadIpc(() => BrowserWindow.getAllWindows())
+  registerMemoryIpc()
+  registerLibraryIpc(() => BrowserWindow.getAllWindows(), {
+    onBookmark: (title, url) => recordActivity('bookmark', title || cleanUrl(url)),
+    onClearHistory: clearSessionMemory
+  })
+  registerDownloadIpc(() => BrowserWindow.getAllWindows(), (filename) => recordActivity('download', filename))
+  ready = true
   void openWindow()
 
   app.on('activate', () => {
@@ -65,10 +85,12 @@ app.whenReady().then(async () => {
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') {
-    app.quit()
+    ready = false
+    relaunchAfterQuit = quitWithDeadline(app)
   }
 })
 
 app.on('before-quit', () => {
-  void stopIdeBridge()
+  ready = false
+  void stopIdeBridge().catch(() => undefined)
 })
