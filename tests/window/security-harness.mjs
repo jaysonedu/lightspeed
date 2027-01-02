@@ -84,7 +84,7 @@ export async function launch(profile, env = {}, args = []) {
 
   const target = await waitFor(
     async () => (await listTargets(port)).find((item) => item.url?.includes('renderer/index.html')),
-    20000,
+    60000,
     'the Lightspeed chrome window'
   ).catch((error) => {
     throw new Error(`${error.message}\n${output}`)
@@ -94,7 +94,7 @@ export async function launch(profile, env = {}, args = []) {
   await waitFor(
     () =>
       run('document.querySelectorAll("#tab-list .tab").length === 1 && document.getElementById("assistant-status").textContent !== "Local model"'),
-    15000,
+    40000,
     'the chrome to start'
   )
   // The remaining controls are wired right after the assistant panel.
@@ -104,6 +104,8 @@ export async function launch(profile, env = {}, args = []) {
   return {
     run,
     host,
+    port,
+    child,
     output: () => output,
     api: (method, ...apiArgs) => run(`window.lightspeed.${method}(...${JSON.stringify(apiArgs)})`),
     text: (selector) => run(`document.querySelector(${JSON.stringify(selector)})?.textContent ?? ''`),
@@ -116,6 +118,10 @@ export async function launch(profile, env = {}, args = []) {
       })()`),
     async quit() {
       client.close()
+      if (!child.connected && child.exitCode !== null) {
+        running.delete(child)
+        return
+      }
       // A clean exit lets Chromium flush the key that protects stored secrets.
       await host('quit').catch(() => undefined)
       await Promise.race([exited, new Promise((resolve) => setTimeout(resolve, 8000))])

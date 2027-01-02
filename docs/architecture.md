@@ -20,9 +20,15 @@ The assistant rail is a chat panel. `ChatSession` owns the conversation, streami
 
 The default provider is a local OpenAI-compatible endpoint, which is enough to use the app with an open-source model such as Ollama. A hosted provider can be selected after an API key is saved in the user profile or supplied through the environment. Public assistant state never includes the key. `AssistantConfigStore` writes the key only as ciphertext from Electron `safeStorage`, migrates older plain-text keys, and keeps the key in memory when secure storage is missing. The exact key is scrubbed from context, provider errors, and streamed replies. Unit tests use a fake provider and a fake `fetch`, so they do not touch the network.
 
+## Session memory
+
+`SessionTracker` watches tab changes and records them in `SessionMemory`, an in-memory store capped at 60 pages, 150 events, and 12,000 characters per page. Pages are read in an isolated world that skips form controls and editable regions. For each question without explicit context, the current page is read again and about 3,600 characters of context are built: the current page, other tabs, recent activity, and page chunks ranked with BM25. The data is fenced as untrusted, sent with a system prompt on the current turn only, and earlier turns are trimmed to fit a small context window. Explicitly attached context replaces it.
+
+Only one Lightspeed instance runs per profile. A second launch focuses the open window.
+
 ## Page and chrome context
 
-Context is collected only after an explicit action: Ask about page, or Ask the assistant about this on a chrome control. The main process reads the active tab through the tab host, redacts password fields and secret-looking values, applies size limits, and returns a preview. The chrome shows that preview before the next message is sent. On send, the main process collects the same context again so the renderer cannot inject an unredacted payload.
+Explicit context is collected after an action: Ask about page, or Ask the assistant about this on a chrome control. The main process reads the active tab through the tab host, redacts password fields and secret-looking values, applies size limits, and returns a preview. The chrome shows that preview before the next message is sent. On send, the main process collects the same context again so the renderer cannot inject an unredacted payload.
 
 A failed or cross-origin page read becomes an error in the preview. An empty page is reported as having no visible text.
 

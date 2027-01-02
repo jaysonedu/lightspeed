@@ -113,16 +113,16 @@ export class SessionTracker {
     clearTimeout(this.timers.get(tab.id))
     const timer = setTimeout(() => {
       this.timers.delete(tab.id)
-      void this.capture(tab.id)
+      void this.capture(tab.id, this.options.readTimeoutMs ?? 10000)
     }, this.options.settleMs ?? 600)
     this.timers.set(tab.id, timer)
   }
 
-  async capture(tabId: string): Promise<string> {
+  async capture(tabId: string, timeoutMs = this.options.readTimeoutMs ?? 3000): Promise<string> {
     const tab = this.manager.getTab(tabId)
     if (!this.memory.active || !tab || !isTrackable(tab.snapshot.url) || tab.snapshot.error || this.forgotten(tab.snapshot)) return ''
     const generation = this.memory.generation
-    const read = readPage(await withTimeout(tab.handle.readMemory?.() ?? Promise.resolve(null), this.options.readTimeoutMs ?? 1500))
+    const read = readPage(await withTimeout(tab.handle.readMemory?.() ?? Promise.resolve(null), timeoutMs))
     if (!read || generation !== this.memory.generation) return ''
     if (withoutHash(read.url) !== withoutHash(tab.snapshot.url)) return ''
     this.memory.store({ ...read, title: read.title || tab.snapshot.title })

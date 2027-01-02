@@ -4,6 +4,7 @@ import type { AssistantEvent } from '../shared/assistant'
 import type { BrowserSnapshot } from '../shared/browser'
 import type { ContextRequest, SendAssistantPayload } from '../shared/context'
 import type { IdePublicState } from '../shared/ide'
+import type { SessionMemoryState } from '../shared/memory'
 import type { DownloadSnapshot } from '../shared/downloads'
 import type { LibrarySnapshot } from '../shared/library'
 import { IPC_CHANNELS } from '../shared/ipc'
@@ -42,6 +43,18 @@ const api: LightspeedApi = {
     ipcRenderer.on(IPC_CHANNELS.assistantEvent, wrapped)
     return () => {
       ipcRenderer.removeListener(IPC_CHANNELS.assistantEvent, wrapped)
+    }
+  },
+  getSessionMemory: () => ipcRenderer.invoke(IPC_CHANNELS.getSessionMemory),
+  setSessionMemory: (enabled) => ipcRenderer.invoke(IPC_CHANNELS.setSessionMemory, enabled),
+  clearSessionMemory: () => ipcRenderer.invoke(IPC_CHANNELS.clearSessionMemory),
+  onSessionMemory: (listener) => {
+    const wrapped = (_event: unknown, state: SessionMemoryState): void => {
+      listener(state)
+    }
+    ipcRenderer.on(IPC_CHANNELS.sessionMemoryState, wrapped)
+    return () => {
+      ipcRenderer.removeListener(IPC_CHANNELS.sessionMemoryState, wrapped)
     }
   },
   getIdeState: () => ipcRenderer.invoke(IPC_CHANNELS.getIdeState),

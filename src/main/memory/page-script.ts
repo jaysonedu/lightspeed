@@ -55,3 +55,18 @@ export const MEMORY_PAGE_SCRIPT = `(() => {
   result.selection = ${SELECTION};
   return result;
 })()`
+
+// Resolves once the selection has settled, so no polling is needed.
+export const MEMORY_WAIT_SELECTION_SCRIPT = `new Promise((resolve) => {
+  let timer;
+  const changed = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      const selection = ${SELECTION};
+      if (!selection) return;
+      document.removeEventListener('selectionchange', changed);
+      resolve({ url: String(location.href || ''), selection });
+    }, 500);
+  };
+  document.addEventListener('selectionchange', changed);
+})`

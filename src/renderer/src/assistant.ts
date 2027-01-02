@@ -116,6 +116,16 @@ function renderMessages(container: HTMLElement, messages: ChatMessage[], streami
     bubble.textContent = message.content || (streaming && message.role === 'assistant' ? '…' : '')
 
     row.append(label, bubble)
+    if (message.context) {
+      const used = document.createElement('details')
+      used.className = 'assistant-used-context'
+      const summary = document.createElement('summary')
+      summary.textContent = 'Session context used'
+      const body = document.createElement('pre')
+      body.textContent = message.context
+      used.append(summary, body)
+      row.append(used)
+    }
     container.append(row)
   }
 

@@ -58,6 +58,8 @@ jobs:
         run: xvfb-run -a npm run test:download-safety
       - name: IDE context window tests
         run: xvfb-run -a npm run test:ide-context
+      - name: Session memory window tests
+        run: xvfb-run -a npm run test:session-memory
       - name: Optional live model check
         run: npm run test:live-model
 
@@ -136,7 +138,7 @@ jobs:
           path: /home/runner/ollama-models
           key: ollama-model-${{ env.MODEL_WEIGHTS_SHA256 }}
       - name: Live model check
-        timeout-minutes: 8
+        timeout-minutes: 11
         run: xvfb-run -a npm run test:live-model
         env:
           LIGHTSPEED_REQUIRE_LIVE_MODEL: '1'

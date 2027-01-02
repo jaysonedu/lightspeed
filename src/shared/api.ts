@@ -7,6 +7,7 @@ import type {
 import type { BrowserResult, BrowserSnapshot, ViewportBounds } from './browser'
 import type { AssistantContext, ContextRequest, SendAssistantPayload } from './context'
 import type { IdePublicState } from './ide'
+import type { SessionMemoryState } from './memory'
 import type { DownloadActionResult, DownloadSnapshot } from './downloads'
 import type { BookmarkEntry, HistoryEntry, LibraryResult, LibrarySnapshot } from './library'
 
@@ -28,6 +29,10 @@ export type LightspeedApi = {
   cancelAssistant: () => Promise<AssistantSnapshot>
   previewAssistantContext: (request: ContextRequest) => Promise<AssistantContext>
   onAssistantEvent: (listener: (event: AssistantEvent) => void) => () => void
+  getSessionMemory: () => Promise<SessionMemoryState>
+  setSessionMemory: (enabled: boolean) => Promise<SessionMemoryState>
+  clearSessionMemory: () => Promise<SessionMemoryState>
+  onSessionMemory: (listener: (state: SessionMemoryState) => void) => () => void
   getIdeState: () => Promise<IdePublicState>
   connectIde: () => Promise<IdePublicState>
   disconnectIde: () => Promise<IdePublicState>

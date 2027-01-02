@@ -27,6 +27,7 @@
     "test:secrets": "node tests/window/secrets.mjs",
     "test:download-safety": "node tests/window/download-safety.mjs",
     "test:ide-context": "node tests/window/ide-context.mjs",
+    "test:session-memory": "node tests/window/session-memory.mjs",
     "test:live-model": "node tests/window/live-model.mjs"
   },
   "devDependencies": {

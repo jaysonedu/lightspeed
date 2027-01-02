@@ -79,7 +79,7 @@ await runSuite('IDE context window tests', async (check) => {
 
   await check('IDE context is not sent unless chosen', async () => {
     const content = await sendAndWait('Plain question')
-    assert(content === 'Plain question', 'Context was attached silently.')
+    assert(content.endsWith('Plain question') && !content.includes('sum(items)') && !content.includes('IDE DATA'), 'IDE context was attached silently.')
   })
 
   await check('IDE context alone is previewed, redacted, and sent', async () => {
@@ -157,7 +157,7 @@ await runSuite('IDE context window tests', async (check) => {
     assert(await hidden('ide-ask'), 'The action stayed visible.')
     await expectBlocked()
     await app.click('#assistant-context-cancel')
-    assert((await sendAndWait('After cancel')) === 'After cancel', 'Context leaked after cancel.')
+    assert(!(await sendAndWait('After cancel')).includes('IDE DATA'), 'Context leaked after cancel.')
   })
 
   await check('a disconnect from the panel blocks sending', async () => {
