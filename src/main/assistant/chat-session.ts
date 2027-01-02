@@ -14,7 +14,8 @@ import {
 import type { AssistantContext } from '../../shared/context'
 import { formatContextForPrompt } from '../context/extract'
 import { scrubSecrets } from '../context/redact'
-import type { ChatProvider } from './provider'
+import { sessionMessages } from '../memory/prompt'
+import type { ChatProvider, ProviderMessage } from './provider'
 import { isAbortError } from './sse'
 
 export type ChatSessionOptions = {
@@ -121,7 +122,16 @@ export class ChatSession {
     return this.refreshModels()
   }
 
-  async send(text: string, context?: AssistantContext | null): Promise<AssistantSnapshot> {
+  getProvider(): AssistantConfig['provider'] {
+    return this.config.provider
+  }
+
+  forgetSessionContext(): void {
+    for (const message of this.messages) delete message.context
+    this.emitSnapshot()
+  }
+
+  async send(text: string, context?: AssistantContext | null, sessionContext = ''): Promise<AssistantSnapshot> {
     const prompt = text.trim()
     if (!prompt) {
       throw new Error('Enter a message before sending.')
@@ -136,6 +146,13 @@ export class ChatSession {
       ? `${this.scrub(formatContextForPrompt(context))}\n\nQuestion:\n${prompt}`
       : prompt
     const userMessage: ChatMessage = { id: randomUUID(), role: 'user', content }
+    const history: ProviderMessage[] = this.messages.map((message) => ({ role: message.role, content: message.content }))
+    let outgoing: ProviderMessage[] = [...history, { role: 'user', content }]
+    if (sessionContext && !context?.preview) {
+      // Only the current turn carries browsing data, which keeps prompts short.
+      userMessage.context = this.scrub(sessionContext)
+      outgoing = sessionMessages(history, prompt, userMessage.context)
+    }
     const assistantMessage: ChatMessage = { id: randomUUID(), role: 'assistant', content: '' }
     this.messages.push(userMessage, assistantMessage)
     this.status = 'streaming'
@@ -160,9 +177,7 @@ export class ChatSession {
     try {
       for await (const token of provider.streamChat({
         model: this.config.model,
-        messages: this.messages
-          .filter((message) => message.id !== assistantMessage.id)
-          .map((message) => ({ role: message.role, content: message.content })),
+        messages: outgoing,
         signal: this.abort.signal
       })) {
         if (this.abort.signal.aborted) {
