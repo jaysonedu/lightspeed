@@ -88,3 +88,9 @@ export function groundedProblem(testCase, { prompt, reply, status, error }) {
   }
   return testCase.expected.test(reply) ? '' : `The reply does not use the page: ${JSON.stringify(reply.slice(0, 200))}`
 }
+
+// Asked without attaching any context, after visiting page 0 and then page 2.
+export const SESSION_CASES = [
+  { question: 'what website am i currently on', expected: /harbor|ferry/i },
+  { question: 'On the page I visited earlier, in which city is the Zorvath Observatory located?', expected: /quill\s*-?\s*mere/i }
+]

@@ -1,5 +1,5 @@
 import { createServer } from 'node:http'
-import { decide, GROUNDED_CASES, groundedProblem, probeModels, readLiveConfig, streamProblem } from './live-model-checks.mjs'
+import { decide, GROUNDED_CASES, groundedProblem, probeModels, readLiveConfig, SESSION_CASES, streamProblem } from './live-model-checks.mjs'
 
 const config = readLiveConfig(process.env)
 const decision = decide(config, await probeModels(config.endpoint, config.required ? 10000 : 2000))
@@ -130,9 +130,22 @@ await runSuite(
       throw new Error(problems.join(' '))
     })
 
+    for (const index of [0, 2]) {
+      await app.navigate(`${origin}/${index}`)
+      await waitFor(async () => (await app.text('#status-page')) === GROUNDED_CASES[index].title, 15000, GROUNDED_CASES[index].title)
+      await new Promise((resolve) => setTimeout(resolve, 1500))
+    }
+    for (const { question, expected } of SESSION_CASES) {
+      await check(`session awareness: ${question}`, async () => {
+        let result = await ask(question)
+        if (!expected.test(result.reply)) result = await ask(question)
+        assert(result.status === 'idle' && expected.test(result.reply), `Unexpected reply: ${result.error || result.reply}`)
+      })
+    }
+
     await app.quit()
     removeDir(profile)
     await closeServer(server)
   },
-  420000
+  600000
 )

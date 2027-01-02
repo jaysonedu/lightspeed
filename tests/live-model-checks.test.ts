@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 // @ts-expect-error The live check helpers are plain JavaScript.
 import * as checks from './window/live-model-checks.mjs'
 
-const { decide, GROUNDED_CASES, groundedProblem, pickModel, probeModels, readLiveConfig, streamProblem } = checks
+const { SESSION_CASES, decide, GROUNDED_CASES, groundedProblem, pickModel, probeModels, readLiveConfig, streamProblem } = checks
 const optional = readLiveConfig({})
 const required = readLiveConfig({ LIGHTSPEED_REQUIRE_LIVE_MODEL: '1', LIGHTSPEED_LOCAL_MODEL: 'qwen2.5:1.5b' })
 
@@ -58,6 +58,12 @@ describe('live model check', () => {
     expect(streamProblem({ ...ok, reply: 'other' })).toContain('add up')
     expect(streamProblem({ ...ok, reply: ' ' })).toContain('empty')
     expect(streamProblem({ ...ok, status: 'error', error: 'boom' })).toContain('boom')
+  })
+
+  it('has session cases grounded in the pages', () => {
+    expect(SESSION_CASES[0].expected.test(GROUNDED_CASES[2].title)).toBe(true)
+    expect(SESSION_CASES[1].expected.test(GROUNDED_CASES[0].text)).toBe(true)
+    for (const item of SESSION_CASES) expect(item.expected.test(item.question)).toBe(false)
   })
 
   it('judges grounding loosely', () => {

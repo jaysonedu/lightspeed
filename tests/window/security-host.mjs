@@ -3,7 +3,7 @@
 import { createCipheriv, createDecipheriv, createHash } from 'node:crypto'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { app, dialog, safeStorage, shell } from 'electron'
+import { app, BrowserWindow, dialog, safeStorage, shell } from 'electron'
 
 app.setPath('userData', process.env.LIGHTSPEED_TEST_PROFILE)
 
@@ -47,6 +47,11 @@ dialog.showMessageBox = async (...args) => {
 
 const handlers = {
   shellLog: () => shellLog,
+  windows: () => BrowserWindow.getAllWindows().length,
+  closeWindow() {
+    setTimeout(() => BrowserWindow.getAllWindows()[0]?.close(), 10)
+    return true
+  },
   answer(label) {
     dialogAnswer = label
     return true
